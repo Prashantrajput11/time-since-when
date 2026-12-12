@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The widget picker's preview (Android 12+): sample content in the widget's own layout. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  android:layout_width="match_parent"
+  android:layout_height="match_parent"
+  android:background="@drawable/days_widgets_preview_background"
+  android:padding="16dp">
+
+  <TextView
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:layout_gravity="top|start"
+    android:text="@string/days_widgets_preview_kind"
+    android:textColor="@color/days_widgets_text_secondary"
+    android:textSize="11sp" />
+
+  <LinearLayout
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_gravity="bottom"
+    android:orientation="vertical">
+
+    <TextView
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:fontFamily="serif"
+      android:text="@string/days_widgets_preview_value_1"
+      android:textColor="@color/days_widgets_accent"
+      android:textSize="44sp"
+      android:textStyle="italic" />
+
+    <TextView
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:text="@string/days_widgets_preview_unit_1"
+      android:textColor="@color/days_widgets_text_secondary"
+      android:textSize="12sp" />
+
+    <TextView
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:layout_marginTop="6dp"
+      android:fontFamily="serif"
+      android:maxLines="2"
+      android:text="@string/days_widgets_preview_title_1"
+      android:textColor="@color/days_widgets_text"
+      android:textSize="15sp" />
+
+    <TextView
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:maxLines="1"
+      android:text="@string/days_widgets_preview_line_1"
+      android:textColor="@color/days_widgets_text_secondary"
+      android:textSize="12sp" />
+  </LinearLayout>
+</FrameLayout>

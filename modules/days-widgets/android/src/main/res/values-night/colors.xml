@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Mirrors src/theme/tokens.ts (dark). -->
+<resources>
+  <color name="days_widgets_paper">#181411</color>
+  <color name="days_widgets_text">#F4EDE3</color>
+  <color name="days_widgets_text_secondary">#B3A89C</color>
+  <color name="days_widgets_border">#3A322C</color>
+  <color name="days_widgets_accent">#EC9F7F</color>
+  <!-- The see-through widget background: paper at 65%. -->
+  <color name="days_widgets_paper_clear">#A6181411</color>
+</resources>

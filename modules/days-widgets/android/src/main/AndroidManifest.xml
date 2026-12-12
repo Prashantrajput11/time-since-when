@@ -1,0 +1,71 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+  <!-- Widgets refresh after a restart, without opening the app. -->
+  <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+
+  <application>
+    <receiver
+      android:name="expo.modules.dayswidgets.SmallWidgetReceiver"
+      android:exported="true"
+      android:label="@string/days_widgets_small_label">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+      </intent-filter>
+      <meta-data
+        android:name="android.appwidget.provider"
+        android:resource="@xml/days_widgets_small" />
+    </receiver>
+
+    <receiver
+      android:name="expo.modules.dayswidgets.MediumWidgetReceiver"
+      android:exported="true"
+      android:label="@string/days_widgets_medium_label">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+      </intent-filter>
+      <meta-data
+        android:name="android.appwidget.provider"
+        android:resource="@xml/days_widgets_medium" />
+    </receiver>
+
+    <receiver
+      android:name="expo.modules.dayswidgets.LargeWidgetReceiver"
+      android:exported="true"
+      android:label="@string/days_widgets_large_label">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+      </intent-filter>
+      <meta-data
+        android:name="android.appwidget.provider"
+        android:resource="@xml/days_widgets_large" />
+    </receiver>
+
+    <!--
+      The new-day alarm, plus the clock and restart broadcasts that change what "today" is.
+      Not exported: these come from the system or from the app itself.
+    -->
+    <receiver
+      android:name="expo.modules.dayswidgets.WidgetClockReceiver"
+      android:exported="false">
+      <intent-filter>
+        <action android:name="android.intent.action.BOOT_COMPLETED" />
+        <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+        <action android:name="android.intent.action.TIME_SET" />
+        <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+      </intent-filter>
+    </receiver>
+
+    <!-- Opened by the home screen when a widget is added or changed, so it must be exported. -->
+    <activity
+      android:name="expo.modules.dayswidgets.WidgetConfigActivity"
+      android:exported="true"
+      android:excludeFromRecents="true"
+      android:label="@string/days_widgets_config_label"
+      android:taskAffinity=""
+      android:theme="@style/DaysWidgets.Config">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+      </intent-filter>
+    </activity>
+  </application>
+</manifest>

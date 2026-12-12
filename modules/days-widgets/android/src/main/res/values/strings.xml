@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="days_widgets_small_label">One day</string>
+  <string name="days_widgets_small_description">A countdown, since day or activity, counted fresh every day.</string>
+  <string name="days_widgets_medium_label">A few days</string>
+  <string name="days_widgets_medium_description">Up to three of your days side by side.</string>
+  <string name="days_widgets_large_label">Your days</string>
+  <string name="days_widgets_large_description">A list of up to eight: what\'s next, and how long it\'s been.</string>
+  <string name="days_widgets_config_label">Widget</string>
+
+  <!-- Sample content for the widget picker's previews. -->
+  <string name="days_widgets_preview_kind" translatable="false">COUNTDOWN</string>
+  <string name="days_widgets_preview_title_1" translatable="false">Trip to Lisbon</string>
+  <string name="days_widgets_preview_value_1" translatable="false">12</string>
+  <string name="days_widgets_preview_unit_1" translatable="false">days left</string>
+  <string name="days_widgets_preview_line_1" translatable="false">Wed, 23 Dec</string>
+  <string name="days_widgets_preview_title_2" translatable="false">Mum\'s birthday</string>
+  <string name="days_widgets_preview_value_2" translatable="false">Today</string>
+  <string name="days_widgets_preview_line_2" translatable="false">Fri, 11 Dec · every year</string>
+  <string name="days_widgets_preview_title_3" translatable="false">Haircut</string>
+  <string name="days_widgets_preview_value_3" translatable="false">24</string>
+  <string name="days_widgets_preview_unit_3" translatable="false">days since</string>
+  <string name="days_widgets_preview_line_3" translatable="false">Due in 4 days</string>
+  <string name="days_widgets_preview_title_4" translatable="false">Together</string>
+  <string name="days_widgets_preview_value_4" translatable="false">2,492</string>
+  <string name="days_widgets_preview_unit_4" translatable="false">days</string>
+  <string name="days_widgets_preview_line_4" translatable="false">Since 14 Feb 2020</string>
+  <string name="days_widgets_preview_header" translatable="false">Coming up</string>
+</resources>

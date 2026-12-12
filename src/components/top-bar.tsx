@@ -1,0 +1,68 @@
+import type { ReactNode } from 'react';
+import { StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import type { IconName } from '@/domain/models';
+import { spacing, useTheme } from '@/theme';
+
+import { AppText } from './app-text';
+import { IconButton } from './icon-button';
+
+interface TopBarProps {
+  leading: { icon: IconName; label: string; onPress: () => void };
+  title?: string;
+  /** Buttons on the right. */
+  actions?: ReactNode;
+  /** Floats over a photo or coloured hero: no background, round button backgrounds. */
+  overlay?: boolean;
+}
+
+/** The bar at the top of secondary screens (detail, create, edit). */
+export function TopBar({ leading, title, actions, overlay }: TopBarProps) {
+  const { colors } = useTheme();
+  const insets = useSafeAreaInsets();
+  return (
+    <View
+      style={[
+        styles.bar,
+        { paddingTop: insets.top + spacing.sm },
+        overlay ? styles.overlay : { backgroundColor: colors.background },
+      ]}
+    >
+      <IconButton
+        icon={leading.icon}
+        label={leading.label}
+        onPress={leading.onPress}
+        background={overlay ? colors.surface : undefined}
+      />
+      <AppText variant="title" numberOfLines={1} style={styles.title} accessibilityRole="header">
+        {title}
+      </AppText>
+      <View style={styles.actions}>{actions}</View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  bar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    paddingHorizontal: spacing.md,
+    paddingBottom: spacing.sm,
+  },
+  overlay: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    zIndex: 1,
+  },
+  title: {
+    flex: 1,
+  },
+  actions: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+  },
+});

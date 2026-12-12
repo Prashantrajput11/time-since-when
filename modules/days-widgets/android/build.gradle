@@ -1,0 +1,46 @@
+// Home-screen widgets (Jetpack Glance) and their set-up screen (Jetpack Compose).
+// Autolinked from modules/ by expo-modules-autolinking; see modules/days-widgets/README.md.
+buildscript {
+  repositories {
+    mavenCentral()
+  }
+  dependencies {
+    classpath("org.jetbrains.kotlin.plugin.compose:org.jetbrains.kotlin.plugin.compose.gradle.plugin:${kotlinVersion}")
+  }
+}
+
+apply plugin: 'com.android.library'
+apply plugin: 'expo-module-gradle-plugin'
+apply plugin: 'org.jetbrains.kotlin.plugin.compose'
+
+group = 'expo.modules.dayswidgets'
+version = '1.0.0'
+
+android {
+  namespace "expo.modules.dayswidgets"
+  defaultConfig {
+    versionCode 1
+    versionName "1.0.0"
+  }
+  buildFeatures {
+    compose true
+  }
+  lintOptions {
+    abortOnError false
+  }
+}
+
+dependencies {
+  implementation "androidx.glance:glance-appwidget:1.2.0"
+  // Glance asks for work-runtime-ktx 2.7.1, which still bundles Kotlin extensions that
+  // WorkManager 2.8+ moved into work-runtime; 2.10.5 is an empty shim that avoids duplicate
+  // classes in release builds (the same pin expo-widgets uses).
+  implementation "androidx.work:work-runtime-ktx:2.10.5"
+
+  // The set-up screen. Same Compose versions as @expo/ui, which the app already includes.
+  implementation "androidx.activity:activity-compose:1.10.1"
+  implementation "androidx.compose.foundation:foundation-android:1.12.1"
+  implementation "androidx.compose.material3:material3:1.5.0-beta01"
+
+  testImplementation "junit:junit:4.13.2"
+}

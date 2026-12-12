@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The widget picker's preview (Android 12+): sample content in the widget's own layout. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  android:layout_width="match_parent"
+  android:layout_height="match_parent"
+  android:background="@drawable/days_widgets_preview_background"
+  android:orientation="horizontal"
+  android:padding="12dp">
+
+    <LinearLayout
+      android:layout_width="0dp"
+      android:layout_height="match_parent"
+      android:layout_weight="1"
+      android:orientation="vertical"
+      android:padding="4dp">
+
+      <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:fontFamily="serif"
+        android:maxLines="1"
+        android:text="@string/days_widgets_preview_value_1"
+        android:textColor="@color/days_widgets_accent"
+        android:textSize="26sp"
+        android:textStyle="italic" />
+
+      <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:maxLines="1"
+        android:text="@string/days_widgets_preview_unit_1"
+        android:textColor="@color/days_widgets_text_secondary"
+        android:textSize="11sp" />
+
+      <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:fontFamily="serif"
+        android:maxLines="2"
+        android:text="@string/days_widgets_preview_title_1"
+        android:textColor="@color/days_widgets_text"
+        android:textSize="13sp" />
+    </LinearLayout>
+
+    <LinearLayout
+      android:layout_width="0dp"
+      android:layout_height="match_parent"
+      android:layout_weight="1"
+      android:orientation="vertical"
+      android:padding="4dp">
+
+      <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:fontFamily="serif"
+        android:maxLines="1"
+        android:text="@string/days_widgets_preview_value_2"
+        android:textColor="@color/days_widgets_accent"
+        android:textSize="20sp"
+        android:textStyle="italic" />
+
+      <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:maxLines="1"
+        android:text=" "
+        android:textColor="@color/days_widgets_text_secondary"
+        android:textSize="11sp" />
+
+      <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:fontFamily="serif"
+        android:maxLines="2"
+        android:text="@string/days_widgets_preview_title_2"
+        android:textColor="@color/days_widgets_text"
+        android:textSize="13sp" />
+    </LinearLayout>
+
+    <LinearLayout
+      android:layout_width="0dp"
+      android:layout_height="match_parent"
+      android:layout_weight="1"
+      android:orientation="vertical"
+      android:padding="4dp">
+
+      <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:fontFamily="serif"
+        android:maxLines="1"
+        android:text="@string/days_widgets_preview_value_3"
+        android:textColor="@color/days_widgets_accent"
+        android:textSize="26sp"
+        android:textStyle="italic" />
+
+      <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:maxLines="1"
+        android:text="@string/days_widgets_preview_unit_3"
+        android:textColor="@color/days_widgets_text_secondary"
+        android:textSize="11sp" />
+
+      <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:fontFamily="serif"
+        android:maxLines="2"
+        android:text="@string/days_widgets_preview_title_3"
+        android:textColor="@color/days_widgets_text"
+        android:textSize="13sp" />
+    </LinearLayout>
+</LinearLayout>

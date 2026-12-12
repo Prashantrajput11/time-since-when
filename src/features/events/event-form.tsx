@@ -1,0 +1,254 @@
+import { useRouter } from 'expo-router';
+import { useSQLiteContext } from 'expo-sqlite';
+import { useEffect, useState } from 'react';
+import { Alert, View } from 'react-native';
+
+import { AppText } from '@/components/app-text';
+import { Button } from '@/components/button';
+import { Card } from '@/components/card';
+import { ChipGroup } from '@/components/chip-group';
+import { DateField, pickDate } from '@/components/date-field';
+import { IconButton } from '@/components/icon-button';
+import { PillButton } from '@/components/pill-button';
+import { ToggleRow } from '@/components/toggle-row';
+import { addYears, daysBetween, nextOccurrence } from '@/domain/calculations';
+import type { Category, DayEvent, EventType } from '@/domain/models';
+import {
+  CategoryPicker,
+  FieldError,
+  FormDivider,
+  FormErrorNote,
+  FormScaffold,
+  FormSection,
+  formStyles,
+  IntervalField,
+  TitleInput,
+  useDiscardGuard,
+} from '@/features/common/form-parts';
+import { defaultLook } from '@/features/common/look';
+import { LookSection } from '@/features/common/look-pickers';
+import { ReminderField } from '@/features/reminders/reminder-field';
+import { useToday } from '@/hooks/use-today';
+import { formatCount, formatFullDate, formatRelative } from '@/lib/format-date';
+import { createEvent, updateEvent } from '@/services/database';
+
+import { deleteCoverImage, isStoredCover, pickCoverImage, storeCoverImage } from './cover-images';
+import {
+  draftFromEvent,
+  draftReminderSource,
+  draftToInput,
+  emptyDraft,
+  hasErrors,
+  validateDraft,
+  type EventDraft,
+} from './event-draft';
+
+const TYPE_OPTIONS = [
+  { value: 'countdown', label: 'Countdown', icon: 'hourglass_top' },
+  { value: 'since', label: 'Since', icon: 'history' },
+] as const satisfies readonly { value: EventType; label: string; icon: string }[];
+
+interface EventFormProps {
+  /** The event being edited; absent when creating. */
+  original?: DayEvent;
+  initialType?: EventType;
+  categories: readonly Category[];
+}
+
+export function EventForm({ original, initialType = 'countdown', categories }: EventFormProps) {
+  const db = useSQLiteContext();
+  const router = useRouter();
+  const today = useToday();
+
+  const [initial] = useState<EventDraft>(() => (original ? draftFromEvent(original, categories) : emptyDraft(initialType, today)));
+  const [draft, setDraft] = useState(initial);
+  const [lookTouched, setLookTouched] = useState(Boolean(original));
+  const [attempted, setAttempted] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [savedId, setSavedId] = useState<string | null>(null);
+
+  const errors = validateDraft(draft, today, original?.eventDate);
+  const shown = attempted ? errors : {};
+  const dirty = JSON.stringify(draft) !== JSON.stringify(initial);
+  const update = (changes: Partial<EventDraft>) => setDraft((current) => ({ ...current, ...changes }));
+
+  useDiscardGuard(dirty && savedId === null);
+
+  // Leave only after the saved state has rendered, so the guard above lets us go.
+  useEffect(() => {
+    if (savedId === null) return;
+    if (original) router.back();
+    else router.replace({ pathname: '/event/[id]', params: { id: savedId } });
+  }, [savedId, original, router]);
+
+  const lookFor = (type: EventType, categoryId: string | null) =>
+    lookTouched ? {} : defaultLook(type, categories.find((c) => c.id === categoryId));
+
+  const save = async () => {
+    setAttempted(true);
+    if (hasErrors(errors) || saving) return;
+    setSaving(true);
+    let storedCover: string | null = null;
+    try {
+      let cover = draft.coverImageUri;
+      if (cover && !isStoredCover(cover)) {
+        storedCover = await storeCoverImage(cover);
+        cover = storedCover;
+      }
+      const input = draftToInput({ ...draft, coverImageUri: cover });
+      if (original) {
+        await updateEvent(db, original.id, input);
+        if (original.coverImageUri && original.coverImageUri !== cover) deleteCoverImage(original.coverImageUri);
+        setSavedId(original.id);
+      } else {
+        setSavedId(await createEvent(db, input));
+      }
+    } catch (error) {
+      deleteCoverImage(storedCover);
+      setSaving(false);
+      Alert.alert('Couldn’t save', error instanceof Error ? error.message : 'Please try again.');
+    }
+  };
+
+  const chooseCover = () => {
+    pickCoverImage()
+      .then((uri) => uri && update({ coverImageUri: uri }))
+      .catch((error: unknown) => Alert.alert('Couldn’t open your photos', error instanceof Error ? error.message : ''));
+  };
+
+  const isCountdown = draft.type === 'countdown';
+  const rule = draft.repeats ? { frequency: draft.frequency, interval: draft.interval, endDate: draft.endDate } : null;
+  const dateHelper = (() => {
+    if (!isCountdown) {
+      const days = daysBetween(draft.eventDate, today);
+      return days >= 0 ? `${formatCount(days)} ${days === 1 ? 'day' : 'days'} ago` : undefined;
+    }
+    const next = nextOccurrence(draft.eventDate, rule, today);
+    if (!next) return undefined;
+    const relative = formatRelative(daysBetween(today, next));
+    return next === draft.eventDate ? relative : `Next: ${formatFullDate(next)}, ${relative}`;
+  })();
+  const title = original ? 'Edit' : isCountdown ? 'New countdown' : 'New since day';
+
+  return (
+    <FormScaffold
+      title={title}
+      onClose={() => router.back()}
+      footer={
+        <>
+          <FormErrorNote visible={attempted && hasErrors(errors)} />
+          <Button
+            label={original ? 'Save changes' : isCountdown ? 'Save countdown' : 'Save since day'}
+            onPress={save}
+            busy={saving}
+          />
+        </>
+      }
+    >
+      <Card style={formStyles.nameCard}>
+        <ChipGroup
+          accessibilityLabel="Type"
+          options={TYPE_OPTIONS}
+          value={draft.type}
+          onChange={(type) => update({ type, ...lookFor(type, draft.categoryId) })}
+        />
+        <TitleInput
+          value={draft.title}
+          onChange={(text) => update({ title: text })}
+          placeholder={isCountdown ? 'e.g. Goa trip' : 'e.g. New job'}
+          autoFocus={!original}
+          error={shown.title}
+        />
+      </Card>
+
+      <FormSection title="When">
+        <DateField
+          label={isCountdown ? (draft.repeats ? 'First date' : 'Date') : 'Started on'}
+          value={draft.eventDate}
+          onChange={(eventDate) => update({ eventDate })}
+          helper={dateHelper}
+          error={shown.eventDate}
+        />
+        <FormDivider />
+        <ToggleRow
+          icon="repeat"
+          label="Repeats"
+          description={isCountdown ? 'For birthdays, anniversaries and bills' : 'Remind me of the anniversary each time'}
+          value={draft.repeats}
+          onChange={(repeats) => update({ repeats })}
+        />
+        {draft.repeats ? (
+          <View style={formStyles.group}>
+            <IntervalField frequency={draft.frequency} interval={draft.interval} onChange={update} error={shown.interval} />
+            <View style={formStyles.inline}>
+              <AppText variant="title" style={formStyles.flex}>
+                {draft.endDate ? `Ends ${formatFullDate(draft.endDate)}` : 'Never ends'}
+              </AppText>
+              {draft.endDate ? (
+                <>
+                  <PillButton
+                    label="Change"
+                    onPress={() => pickDate(draft.endDate ?? draft.eventDate, 'Ends on', (endDate) => update({ endDate }))}
+                  />
+                  <IconButton icon="close" label="Remove end date" onPress={() => update({ endDate: null })} />
+                </>
+              ) : (
+                <PillButton
+                  icon="event"
+                  label="Set an end"
+                  onPress={() =>
+                    pickDate(addYears(draft.eventDate > today ? draft.eventDate : today, 1), 'Ends on', (endDate) =>
+                      update({ endDate }),
+                    )
+                  }
+                />
+              )}
+            </View>
+            <FieldError message={shown.endDate} />
+          </View>
+        ) : null}
+      </FormSection>
+
+      <FormSection title="Reminders" note="Optional">
+        <ReminderField
+          value={draft.reminders}
+          onChange={(reminders) => update({ reminders })}
+          source={draftReminderSource(draft, original?.id)}
+          error={shown.reminders}
+        />
+      </FormSection>
+
+      <FormSection title="Category" note="Optional">
+        <CategoryPicker
+          categories={categories}
+          value={draft.categoryId}
+          onChange={(categoryId) => update({ categoryId, ...lookFor(draft.type, categoryId) })}
+        />
+      </FormSection>
+
+      <LookSection
+        icon={draft.icon}
+        colour={draft.colour}
+        onIconChange={(icon) => {
+          setLookTouched(true);
+          update({ icon });
+        }}
+        onColourChange={(colour) => {
+          setLookTouched(true);
+          update({ colour });
+        }}
+        cover={{ uri: draft.coverImageUri, onPick: chooseCover, onRemove: () => update({ coverImageUri: null }) }}
+      />
+
+      <Card>
+        <ToggleRow
+          icon="favorite"
+          label="Favourite"
+          description="Favourites stay at the top of Home"
+          value={draft.isFavourite}
+          onChange={(isFavourite) => update({ isFavourite })}
+        />
+      </Card>
+    </FormScaffold>
+  );
+}
