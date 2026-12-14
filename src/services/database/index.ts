@@ -22,6 +22,14 @@ export {
   type ActivityWithLogs,
   type OccurrenceInput,
 } from './activities';
+export { applyMerge, readBackupData, type BackupData, type BackupMerge } from './backup';
+export {
+  getBackupAccountSync,
+  getBackupReminderSnoozeSync,
+  saveBackupAccount,
+  snoozeBackupReminder,
+  type BackupAccount,
+} from './backup-account';
 export { createCategory, deleteCategory, listCategories, updateCategory, type CategoryInput } from './categories';
 export {
   createEvent,
@@ -40,6 +48,8 @@ export {
   useActivities,
   useActivityDetail,
   useArchive,
+  useBackupAccount,
+  useBackupReminderSnooze,
   useCategories,
   useEvent,
   useEvents,
@@ -48,7 +58,7 @@ export {
   type ArchiveContents,
   type LiveResult,
 } from './live';
-export { getPreferenceSync, isTimeOfDay, setPreference, type HomeSort, type OnOff, type TimeOfDay, type WeekStart } from './preferences';
+export { getPreferenceSync, isPreference, isTimeOfDay, setPreference, type HomeSort, type OnOff, type TimeOfDay, type WeekStart } from './preferences';
 
 export const DATABASE_NAME = 'days-tracker.db';
 

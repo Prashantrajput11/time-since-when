@@ -11,6 +11,7 @@ import {
   type ActivityDetail,
   type ActivityWithLogs,
 } from './activities';
+import { getBackupAccountSync, getBackupReminderSnoozeSync, type BackupAccount } from './backup-account';
 import { listCategories } from './categories';
 import { getEvent, listArchivedEvents, listEvents } from './events';
 import { getPreferenceSync, setPreference, type PreferenceKey, type PreferenceValues } from './preferences';
@@ -19,7 +20,9 @@ export type LiveResult<T> = { status: 'loading' } | { status: 'ready'; data: T }
 
 /**
  * Loads once, then again whenever one of `tables` changes, so every screen
- * shows the stored data without manual refreshes.
+ * shows the stored data without manual refreshes. Changes that arrive during a
+ * load lead to one more load after it, however many there were: restoring a
+ * backup changes hundreds of rows at once.
  */
 function subscribe<T>(
   db: SQLiteDatabase,
@@ -28,13 +31,24 @@ function subscribe<T>(
   onResult: (result: LiveResult<T>) => void,
 ): () => void {
   let active = true;
-  let version = 0;
+  let loading = false;
+  let changedSince = false;
+  const finish = (result: LiveResult<T>) => {
+    loading = false;
+    if (!active) return;
+    if (changedSince) run();
+    else onResult(result);
+  };
   const run = () => {
-    const mine = ++version;
+    if (loading) {
+      changedSince = true;
+      return;
+    }
+    loading = true;
+    changedSince = false;
     load(db).then(
-      (data) => active && mine === version && onResult({ status: 'ready', data }),
-      (error: unknown) =>
-        active && mine === version && onResult({ status: 'error', error: error instanceof Error ? error : new Error(String(error)) }),
+      (data) => finish({ status: 'ready', data }),
+      (error: unknown) => finish({ status: 'error', error: error instanceof Error ? error : new Error(String(error)) }),
     );
   };
   run();
@@ -141,4 +155,27 @@ export function usePreference<K extends PreferenceKey>(key: K): [PreferenceValue
     setPreference(db, key, next).catch((error: unknown) => console.warn('Could not save the setting', error));
   };
   return [value, update];
+}
+
+/** Who is signed in for the backup, and how it's going. Null when signed out. */
+export function useBackupAccount(): BackupAccount | null {
+  return useStoredValue(getBackupAccountSync);
+}
+
+/** The day "Not now" was last tapped on Home's backup reminder. */
+export function useBackupReminderSnooze(): CivilDate | null {
+  return useStoredValue(getBackupReminderSnoozeSync);
+}
+
+/** Something kept in the preferences table, read synchronously and kept current. */
+function useStoredValue<T>(read: (db: SQLiteDatabase) => T): T {
+  const db = useSQLiteContext();
+  const [value, setValue] = useState(() => read(db));
+  useEffect(() => {
+    const subscription = addDatabaseChangeListener((change) => {
+      if (change.tableName === 'preferences') setValue(read(db));
+    });
+    return () => subscription.remove();
+  }, [db, read]);
+  return value;
 }

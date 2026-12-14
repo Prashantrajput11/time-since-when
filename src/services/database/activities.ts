@@ -6,7 +6,7 @@ import type { Activity, ActivityOccurrence } from '@/domain/models';
 import { newId } from './ids';
 import { isPaletteKey, parseJson, parseReminders } from './parse';
 
-interface ActivityRow {
+export interface ActivityRow {
   id: string;
   title: string;
   category_id: string | null;
@@ -20,7 +20,7 @@ interface ActivityRow {
   updated_at: string;
 }
 
-interface OccurrenceRow {
+export interface OccurrenceRow {
   id: string;
   activity_id: string;
   occurrence_date: string;
@@ -74,7 +74,7 @@ export function rowToActivity(row: ActivityRow): Activity {
   };
 }
 
-function rowToOccurrence(row: OccurrenceRow): ActivityOccurrence {
+export function rowToOccurrence(row: OccurrenceRow): ActivityOccurrence {
   return {
     id: row.id,
     activityId: row.activity_id,
@@ -103,7 +103,7 @@ function cleanOccurrence(input: OccurrenceInput): OccurrenceInput {
   return { occurrenceDate: input.occurrenceDate, note: note ? note : null };
 }
 
-const targetJson = (target: TargetInterval | null) =>
+export const targetJson = (target: TargetInterval | null) =>
   target ? JSON.stringify({ frequency: target.frequency, interval: target.interval }) : null;
 
 /** Activities that aren't archived (or, with `archived`, only those that are), each with a summary of its logs. */

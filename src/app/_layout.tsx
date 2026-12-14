@@ -11,6 +11,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { Pressable, StyleSheet, Text, useColorScheme, View } from 'react-native';
 
+import { BackupSync } from '@/features/backup/backup-sync';
 import { ReminderSync, useReminderTaps } from '@/features/reminders/use-reminders';
 import { WidgetSync } from '@/features/widgets/widget-sync';
 import { DATABASE_NAME, initDatabase } from '@/services/database';
@@ -73,6 +74,7 @@ function RootNavigator() {
       <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
       <ReminderSync />
       <WidgetSync />
+      <BackupSync />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="event/[id]/index" />

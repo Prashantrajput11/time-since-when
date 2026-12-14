@@ -48,6 +48,10 @@ const VALIDATORS: { [K in PreferenceKey]: (value: string) => value is Preference
   reminderTime: isTimeOfDay,
 };
 
+/** For values from outside the app, e.g. a backup file. */
+export const isPreference = (key: string, value: unknown): key is PreferenceKey =>
+  Object.hasOwn(VALIDATORS, key) && typeof value === 'string' && VALIDATORS[key as PreferenceKey](value);
+
 /** Synchronous so the first frame already has the right theme. */
 export function getPreferenceSync<K extends PreferenceKey>(db: SQLiteDatabase, key: K): PreferenceValues[K] {
   const row = db.getFirstSync<{ value: string }>('SELECT value FROM preferences WHERE key = ?', key);

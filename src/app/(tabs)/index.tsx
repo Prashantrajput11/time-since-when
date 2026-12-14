@@ -22,6 +22,7 @@ import { ActivityCard } from '@/features/activities/activity-card';
 import { useActivityMenu } from '@/features/activities/activity-menu';
 import { describeActivity } from '@/features/activities/activity-view';
 import { useLogSheet } from '@/features/activities/log-sheet';
+import { BackupNoticeCard, RestoreCard } from '@/features/backup/backup-cards';
 import { DEFAULT_LOOK, type ItemKind } from '@/features/common/look';
 import { useEventActions } from '@/features/events/event-actions';
 import { EventCard, FeaturedEventCard } from '@/features/events/event-card';
@@ -133,6 +134,7 @@ export default function HomeScreen() {
         <Welcome today={today} categoryOf={categoryOf} onAdd={createMenu.open} />
       ) : (
         <>
+          <BackupNoticeCard items={list.stats.upcoming + list.stats.since + list.stats.activities} />
           <StatTiles
             items={[
               { label: 'Upcoming', value: list.stats.upcoming },
@@ -328,6 +330,7 @@ function Welcome({
           <Button label="Add your first one" icon="add" onPress={onAdd} />
         </View>
       </Card>
+      <RestoreCard />
       <View style={styles.examples}>
         <SectionHeader title="Examples" />
         <AppText variant="caption" tone="secondary" style={styles.note}>

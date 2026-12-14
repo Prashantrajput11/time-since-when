@@ -32,6 +32,9 @@ Android-first personal day counter: countdowns, "since" counters, activity track
 - `src/features/calendar/`: what each day is marked with (`calendar-entries.ts`) and the Calendar tab.
 - `src/features/categories/`: category validation (`category-draft.ts`), the Categories list and the category form.
 - `src/features/archive/`: the Archive screen.
+- `src/features/backup/`: Continue with Google and the automatic backup. The data file's format (`backup-file.ts`), what a restore changes (`backup-merge.ts`), what goes to and from Drive (`drive-backup.ts`), the queue that runs it all (`backup-runner.ts`), `BackupSync` (mounted in the root layout), Settings → Account and the cards on Home. A new field on an item must be added to `backup-file.ts` and `src/services/database/backup.ts` too, or backups will lose it.
+- `src/services/google/`: the only code that talks to Google: sign-in and the few Drive calls. `googleSupported` is false on iOS and web, where the backup isn't offered.
+- `modules/google-account/`: the Android side of the sign-in: Kotlin, a local Expo module, autolinked (see its README).
 - `src/features/reminders/`: what to schedule and the words (`reminder-plan.ts`), the form's reminder section, the detail-screen section, Settings → Notifications, and `ReminderSync` (mounted in the root layout).
 - `src/services/notifications/`: the only code that talks to `expo-notifications`: permission, the Android channel, syncing scheduled reminders, and opening the item a reminder was tapped for. Does nothing on web.
 - `src/features/widgets/`: the snapshot the home-screen widgets read (`widget-snapshot.ts`), `WidgetSync` (mounted in the root layout) and Settings → Home screen widgets.

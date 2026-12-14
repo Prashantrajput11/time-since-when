@@ -6,7 +6,7 @@ import type { DayEvent, EventType } from '@/domain/models';
 import { newId } from './ids';
 import { isPaletteKey, parseJson, parseReminders } from './parse';
 
-interface EventRow {
+export interface EventRow {
   id: string;
   title: string;
   type: string;
@@ -69,7 +69,7 @@ function checkInput(input: EventInput) {
   if (input.recurrence && !isValidRule(input.recurrence, input.eventDate)) throw new Error('Not a valid repeat rule.');
 }
 
-const ruleJson = (rule: RecurrenceRule | null) =>
+export const ruleJson = (rule: RecurrenceRule | null) =>
   rule ? JSON.stringify({ frequency: rule.frequency, interval: rule.interval, endDate: rule.endDate ?? null }) : null;
 
 /** Events that aren't archived, in no particular order (sorting is a view concern). */

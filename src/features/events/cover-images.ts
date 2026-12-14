@@ -31,14 +31,22 @@ export async function pickCoverImage(): Promise<string | null> {
   return result.canceled ? null : (result.assets[0]?.uri ?? null);
 }
 
+function newCoverFile(extension: string | undefined): File {
+  const safeExtension = extension && ['jpg', 'jpeg', 'png', 'webp', 'heic'].includes(extension) ? extension : 'jpg';
+  return new File(coversDirectory(), `${newId()}.${safeExtension}`);
+}
+
 /** Copies a picked photo into app storage and returns its new address. */
 export async function storeCoverImage(sourceUri: string): Promise<string> {
-  const extension = sourceUri.split('?')[0].split('.').pop()?.toLowerCase();
-  const safeExtension = extension && ['jpg', 'jpeg', 'png', 'webp', 'heic'].includes(extension) ? extension : 'jpg';
-  const target = new File(coversDirectory(), `${newId()}.${safeExtension}`);
+  const target = newCoverFile(sourceUri.split('?')[0].split('.').pop()?.toLowerCase());
   await new File(sourceUri).copy(target);
   return target.uri;
 }
+
+/** Where a photo with this name is kept on this phone, whether or not it's there yet. */
+export const coverUri = (name: string): string => new File(coversDirectory(), name).uri;
+
+export const hasCover = (name: string): boolean => new File(coversDirectory(), name).exists;
 
 /** Removes a stored photo. Never touches files outside app storage, and never throws. */
 export function deleteCoverImage(uri: string | null | undefined): void {

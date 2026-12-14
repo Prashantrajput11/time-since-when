@@ -1,10 +1,9 @@
-import { useSQLiteContext } from 'expo-sqlite';
 import * as SystemUI from 'expo-system-ui';
-import { createContext, use, useEffect, useState, type ReactNode } from 'react';
+import { createContext, use, useEffect, type ReactNode } from 'react';
 import { Appearance, useColorScheme } from 'react-native';
 
 import type { AccentKey, AppearancePreference, PaletteKey } from '@/domain/models';
-import { getPreferenceSync, setPreference } from '@/services/database';
+import { usePreference } from '@/services/database';
 
 import { accents, colors, palette, type AccentTokens, type ColorScheme, type ColorTokens, type PaletteSwatch } from './tokens';
 
@@ -21,13 +20,10 @@ interface ThemeValue {
 
 const ThemeContext = createContext<ThemeValue | null>(null);
 
-const warn = (what: string) => (error: unknown) => console.warn(`Could not save the ${what}`, error);
-
 /** Needs the database (for the saved choices), so it goes inside SQLiteProvider. */
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const db = useSQLiteContext();
-  const [appearance, setAppearanceState] = useState(() => getPreferenceSync(db, 'appearance'));
-  const [accentKey, setAccentState] = useState(() => getPreferenceSync(db, 'accent'));
+  const [appearance, setAppearance] = usePreference('appearance');
+  const [accentKey, setAccentKey] = usePreference('accent');
   // Follows the override below, so native views (tab bar, dialogs) and ours always agree.
   const systemScheme = useColorScheme();
   const scheme: ColorScheme = appearance === 'system' ? (systemScheme === 'dark' ? 'dark' : 'light') : appearance;
@@ -49,15 +45,9 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     accent: accents[scheme][accentKey],
     palette: palette[scheme],
     appearance,
-    setAppearance: (next) => {
-      setAppearanceState(next);
-      setPreference(db, 'appearance', next).catch(warn('appearance'));
-    },
+    setAppearance,
     accentKey,
-    setAccentKey: (next) => {
-      setAccentState(next);
-      setPreference(db, 'accent', next).catch(warn('accent colour'));
-    },
+    setAccentKey,
   };
 
   return <ThemeContext value={value}>{children}</ThemeContext>;

@@ -9,10 +9,11 @@ import { Icon } from '@/components/icon';
 import { Screen } from '@/components/screen';
 import { SectionHeader } from '@/components/section-header';
 import { ACCENT_KEYS, type AccentKey, type AppearancePreference, type IconName } from '@/domain/models';
+import { AccountSettings } from '@/features/backup/account-settings';
 import { NotificationSettings } from '@/features/reminders/notification-settings';
 import { WidgetSettings } from '@/features/widgets/widget-settings';
 import { formatCount } from '@/lib/format-date';
-import { useArchive, useCategories, usePreference, type WeekStart } from '@/services/database';
+import { useArchive, useBackupAccount, useCategories, usePreference, type WeekStart } from '@/services/database';
 import { accents, spacing, useTheme } from '@/theme';
 
 const APPEARANCE_OPTIONS = [
@@ -40,6 +41,7 @@ export default function SettingsScreen() {
   const [weekStart, setWeekStart] = usePreference('weekStart');
   const categories = useCategories();
   const archive = useArchive();
+  const account = useBackupAccount();
   const customCount = categories.status === 'ready' ? categories.data.filter((category) => category.isCustom).length : 0;
   const archivedCount = archive.status === 'ready' ? archive.data.events.length + archive.data.activities.length : 0;
   const accentOptions = ACCENT_KEYS.map((key) => ({ value: key, label: ACCENT_LABELS[key], swatch: accents[scheme][key].strong }));
@@ -54,6 +56,8 @@ export default function SettingsScreen() {
       }
       titleLabel="Settings"
     >
+      <AccountSettings />
+
       <View style={styles.section}>
         <SectionHeader title="Appearance" />
         <Card style={styles.groups}>
@@ -116,7 +120,7 @@ export default function SettingsScreen() {
           <View style={[styles.divider, { backgroundColor: colors.border }]} />
           <View style={styles.row}>
             <AppText>Your data</AppText>
-            <AppText tone="secondary">Stays on this phone</AppText>
+            <AppText tone="secondary">{account ? 'This phone and your Drive' : 'Only on this phone'}</AppText>
           </View>
         </Card>
       </View>
