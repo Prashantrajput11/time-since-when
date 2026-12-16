@@ -24,11 +24,13 @@ import {
 } from '@/features/common/form-parts';
 import { defaultLook } from '@/features/common/look';
 import { LookSection } from '@/features/common/look-pickers';
+import { activityDraftFromIdea, type ActivityIdea } from '@/features/ideas/ideas';
 import { ReminderField } from '@/features/reminders/reminder-field';
 import { useToday } from '@/hooks/use-today';
 import { formatFullDate, formatRelative } from '@/lib/format-date';
 import { capitalise } from '@/lib/text';
-import { createActivity, updateActivity } from '@/services/database';
+import { createActivity, updateActivity, usePreference } from '@/services/database';
+import { requestNotificationPermission } from '@/services/notifications';
 
 import {
   draftFirstLog,
@@ -43,19 +45,26 @@ import {
 interface ActivityFormProps {
   /** The activity being edited; absent when creating. */
   original?: Activity;
+  /** When creating: the ready-made idea to start from. */
+  idea?: ActivityIdea;
   categories: readonly Category[];
   /** When editing: the latest log, which reminders count from. */
   lastDone?: CivilDate | null;
 }
 
-export function ActivityForm({ original, categories, lastDone = null }: ActivityFormProps) {
+export function ActivityForm({ original, idea, categories, lastDone = null }: ActivityFormProps) {
   const db = useSQLiteContext();
   const router = useRouter();
   const today = useToday();
 
-  const [initial] = useState<ActivityDraft>(() => (original ? draftFromActivity(original, categories) : emptyActivityDraft(today)));
+  const [reminderTime] = usePreference('reminderTime');
+
+  const [initial] = useState<ActivityDraft>(() => {
+    if (original) return draftFromActivity(original, categories);
+    return idea ? activityDraftFromIdea(idea, today, reminderTime) : emptyActivityDraft(today);
+  });
   const [draft, setDraft] = useState(initial);
-  const [lookTouched, setLookTouched] = useState(Boolean(original));
+  const [lookTouched, setLookTouched] = useState(Boolean(original ?? idea));
   const [attempted, setAttempted] = useState(false);
   const [saving, setSaving] = useState(false);
   const [savedId, setSavedId] = useState<string | null>(null);
@@ -72,8 +81,12 @@ export function ActivityForm({ original, categories, lastDone = null }: Activity
   useEffect(() => {
     if (savedId === null) return;
     if (original) router.back();
-    else router.replace({ pathname: '/activity/[id]', params: { id: savedId } });
-  }, [savedId, original, router]);
+    else {
+      // Back from the new item should go Home, not to the list of ideas.
+      if (idea) router.dismissAll();
+      router[idea ? 'push' : 'replace']({ pathname: '/activity/[id]', params: { id: savedId } });
+    }
+  }, [savedId, original, idea, router]);
 
   const save = async () => {
     setAttempted(true);
@@ -84,7 +97,11 @@ export function ActivityForm({ original, categories, lastDone = null }: Activity
         await updateActivity(db, original.id, draftToActivityInput(draft));
         setSavedId(original.id);
       } else {
-        setSavedId(await createActivity(db, draftToActivityInput(draft), draftFirstLog(draft)));
+        const input = draftToActivityInput(draft);
+        const id = await createActivity(db, input, draftFirstLog(draft));
+        // An idea's reminders are already on, so the switch that normally asks was never touched.
+        if (idea && input.reminders) await requestNotificationPermission().catch(() => {});
+        setSavedId(id);
       }
     } catch (error) {
       setSaving(false);
@@ -116,7 +133,7 @@ export function ActivityForm({ original, categories, lastDone = null }: Activity
           value={draft.title}
           onChange={(title) => update({ title })}
           placeholder="e.g. Haircut"
-          autoFocus={!original}
+          autoFocus={!original && !idea}
           error={shown.title}
         />
       </Card>

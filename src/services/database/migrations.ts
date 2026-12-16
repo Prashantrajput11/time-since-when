@@ -1,6 +1,6 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 
-import { DEFAULT_CATEGORIES } from './default-categories';
+import { EVERYDAY_CATEGORIES, FIRST_CATEGORIES } from './default-categories';
 
 /**
  * Schema changes, oldest first. Entry n moves the database from version n to
@@ -72,7 +72,7 @@ const MIGRATIONS: ((db: SQLiteDatabase) => Promise<void>)[] = [
     `);
 
     const now = new Date().toISOString();
-    for (const [index, category] of DEFAULT_CATEGORIES.entries()) {
+    for (const [index, category] of FIRST_CATEGORIES.entries()) {
       await db.runAsync(
         `INSERT INTO categories (id, name, icon, colour, is_custom, sort_order, created_at, updated_at)
          VALUES (?, ?, ?, ?, 0, ?, ?, ?)`,
@@ -84,6 +84,33 @@ const MIGRATIONS: ((db: SQLiteDatabase) => Promise<void>)[] = [
         now,
         now,
       );
+    }
+  },
+
+  // 2: Home & Bills, Pets and Health, before Other
+  async (db) => {
+    const now = new Date().toISOString();
+    const other = await db.getFirstAsync<{ sort_order: number }>("SELECT sort_order FROM categories WHERE id = 'other'");
+    const position = other?.sort_order ?? FIRST_CATEGORIES.length - 1;
+    await db.runAsync('UPDATE categories SET sort_order = sort_order + ? WHERE sort_order >= ?', EVERYDAY_CATEGORIES.length, position);
+    for (const [index, category] of EVERYDAY_CATEGORIES.entries()) {
+      await db.runAsync(
+        `INSERT INTO categories (id, name, icon, colour, is_custom, sort_order, created_at, updated_at)
+         VALUES (?, ?, ?, ?, 0, ?, ?, ?)`,
+        category.id,
+        category.name,
+        category.icon,
+        category.colour,
+        position + index,
+        now,
+        now,
+      );
+      // Names are unique, so the user's own category of this name becomes the built-in one and its items move over.
+      const own = 'SELECT id FROM categories WHERE is_custom = 1 AND TRIM(name) = ? COLLATE NOCASE';
+      for (const table of ['events', 'activities']) {
+        await db.runAsync(`UPDATE ${table} SET category_id = ? WHERE category_id IN (${own})`, category.id, category.name);
+      }
+      await db.runAsync('DELETE FROM categories WHERE is_custom = 1 AND TRIM(name) = ? COLLATE NOCASE', category.name);
     }
   },
 ];

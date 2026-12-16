@@ -1,4 +1,4 @@
-import { addDays, formatDate, parseDate, type CivilDate } from '@/domain/calculations';
+import { addDays, addYears, formatDate, parseDate, type CivilDate } from '@/domain/calculations';
 import type { DayEvent } from '@/domain/models';
 import type { ActivityWithLogs } from '@/services/database';
 
@@ -22,14 +22,14 @@ export function exampleEvents(today: CivilDate): DayEvent[] {
   return [
     {
       ...base,
-      id: 'example-trip',
-      title: 'Goa trip',
+      id: 'example-rent',
+      title: 'Rent',
       type: 'countdown',
-      categoryId: 'travel',
-      eventDate: addDays(today, 14),
-      icon: 'flight',
-      colour: 'sky',
-      recurrence: null,
+      categoryId: 'home-bills',
+      eventDate: addDays(today, 6),
+      icon: 'home',
+      colour: 'butter',
+      recurrence: { frequency: 'monthly', interval: 1 },
     },
     {
       ...base,
@@ -56,24 +56,25 @@ export function exampleEvents(today: CivilDate): DayEvent[] {
   ];
 }
 
-/** A made-up activity: a haircut every four weeks, last done 24 days ago, so it's due in 4. */
+/** A made-up activity: a yearly vaccination, last done almost a year ago, so it's due in 12 days. */
 export function exampleActivity(today: CivilDate): ActivityWithLogs {
-  const created = parseDate(addDays(today, -140));
+  const last = addYears(addDays(today, 12), -1);
+  const created = parseDate(addYears(last, -2));
   const createdAt = new Date(created.year, created.month - 1, created.day, 12).toISOString();
   return {
     activity: {
-      id: 'example-haircut',
-      title: 'Haircut',
-      categoryId: 'personal',
-      icon: 'content_cut',
-      colour: 'sand',
-      targetInterval: { frequency: 'weekly', interval: 4 },
+      id: 'example-vaccination',
+      title: 'Bruno’s vaccination',
+      categoryId: 'pets',
+      icon: 'vaccines',
+      colour: 'mint',
+      targetInterval: { frequency: 'yearly', interval: 1 },
       reminders: null,
       isFavourite: false,
       isArchived: false,
       createdAt,
       updatedAt: createdAt,
     },
-    logs: { count: 5, first: addDays(today, -24 - 4 * 29), last: addDays(today, -24) },
+    logs: { count: 3, first: addYears(last, -2), last },
   };
 }

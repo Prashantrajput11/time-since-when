@@ -45,3 +45,4 @@ example
 # build output of local Expo modules (modules/)
 modules/*/android/build/
 modules/*/android/.cxx/
+modules/*/android/.gradle/

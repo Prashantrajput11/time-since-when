@@ -131,7 +131,7 @@ export default function HomeScreen() {
           <AppText tone="secondary">{loadError.message}</AppText>
         </Card>
       ) : !ready ? null : list.isEmpty ? (
-        <Welcome today={today} categoryOf={categoryOf} onAdd={createMenu.open} />
+        <Welcome today={today} categoryOf={categoryOf} onAdd={createMenu.open} onIdeas={() => router.push('/ideas')} />
       ) : (
         <>
           <BackupNoticeCard items={list.stats.upcoming + list.stats.since + list.stats.activities} />
@@ -232,7 +232,8 @@ export default function HomeScreen() {
         ListEmptyComponent={emptyState}
         contentContainerStyle={[styles.content, { paddingTop: insets.top + spacing.xl }]}
       />
-      {ready ? <Fab label="Add" onPress={createMenu.open} /> : null}
+      {/* The empty Home has its own buttons, which this would cover on a small phone. */}
+      {ready && !list.isEmpty ? <Fab label="Add" onPress={createMenu.open} /> : null}
       {createMenu.sheet}
       {eventMenu.sheet}
       {activityMenu.sheet}
@@ -304,10 +305,12 @@ function Welcome({
   today,
   categoryOf,
   onAdd,
+  onIdeas,
 }: {
   today: CivilDate;
   categoryOf: (id: string | null) => Category | undefined;
   onAdd: () => void;
+  onIdeas: () => void;
 }) {
   const { accent } = useTheme();
   const [featured, ...rest] = exampleEvents(today).map((event) => describeEvent(event, today));
@@ -323,11 +326,12 @@ function Welcome({
           Every day that <Em>matters</Em>, in one place.
         </AppText>
         <AppText tone="secondary">
-          Count down to trips and birthdays, count up from the moments that changed things, and keep track of what you do
-          again and again.
+          Count down to rent day, trips and birthdays, count up from the moments that changed things, and keep track of
+          what comes round again, like a pet’s vaccinations.
         </AppText>
-        <View style={styles.welcomeButton}>
+        <View style={styles.welcomeButtons}>
           <Button label="Add your first one" icon="add" onPress={onAdd} />
+          <Button label="Start from an idea" icon="lightbulb" variant="secondary" onPress={onIdeas} />
         </View>
       </Card>
       <RestoreCard />
@@ -432,8 +436,9 @@ const styles = StyleSheet.create({
     borderRadius: radii.chip,
     overflow: 'hidden',
   },
-  welcomeButton: {
+  welcomeButtons: {
     marginTop: spacing.sm,
+    gap: spacing.sm,
   },
   examples: {
     gap: spacing.md,

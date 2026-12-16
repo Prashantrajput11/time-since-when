@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { ActionSheet } from '@/components/action-sheet';
 import { DEFAULT_LOOK, type ItemKind } from '@/features/common/look';
 
-/** The + button's choices: countdown, since day or activity. Render `sheet` once per screen. */
+/** The + button's choices: countdown, since day or activity, or a ready-made idea. Render `sheet` once per screen. */
 export function useCreateMenu() {
   const router = useRouter();
   const [visible, setVisible] = useState(false);
@@ -19,7 +19,7 @@ export function useCreateMenu() {
       options={[
         {
           label: 'Countdown',
-          description: 'A day you’re looking forward to',
+          description: 'A day ahead, like a trip or the rent',
           icon: DEFAULT_LOOK.countdown.icon,
           onPress: () => create('countdown'),
         },
@@ -29,6 +29,12 @@ export function useCreateMenu() {
           description: 'Something you do again and again',
           icon: DEFAULT_LOOK.activity.icon,
           onPress: () => create('activity'),
+        },
+        {
+          label: 'Start from an idea',
+          description: 'Rent, pet vaccination, refills…',
+          icon: 'lightbulb',
+          onPress: () => router.push('/ideas'),
         },
       ]}
     />

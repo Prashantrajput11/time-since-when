@@ -18,7 +18,7 @@ Android-first personal day counter: countdowns, "since" counters, activity track
 
 ### Layout
 
-- `src/app/`: routes only. `(tabs)/` holds Home, Calendar and Settings (native tabs). Also `search`, `archive`, `categories` and `category/new`, `category/[id]`.
+- `src/app/`: routes only. `(tabs)/` holds Home, Calendar and Settings (native tabs). Also `search`, `ideas`, `archive`, `categories` and `category/new`, `category/[id]`.
 - `src/domain/calculations/`: every date and counter rule, as pure functions on `YYYY-MM-DD` strings. Never compute day counts anywhere else, and never with `Date` timestamps. Tests in `__tests__/`. The one exception is the home-screen widgets, which count in Kotlin so they work without the app (`modules/days-widgets/.../WidgetModel.kt`); keep the two in step.
 - `src/domain/models.ts`: the app's data types.
 - `src/services/database/`: SQLite setup, migrations (`PRAGMA user_version`; add a new migration, never edit one that has shipped), data access and live hooks. `testing/node-sqlite.ts` runs tests against real SQLite.
@@ -28,6 +28,7 @@ Android-first personal day counter: countdowns, "since" counters, activity track
 - `src/features/events/`: countdown and since days: display rules (`event-view.ts`), form state and validation (`event-draft.ts`), cards, form, detail screen, menus and cover photos.
 - `src/features/activities/`: activities and their logs: display rules (`activity-view.ts`), form and log validation (`activity-draft.ts`), card, form, detail and History screens, the log sheet (`useLogSheet`) and menus.
 - `src/features/home/`: Home's mixed list, tabs, sort and filters (`home-list.ts`), the sort and filter sheet, the + menu, and the examples shown until the first item is added.
+- `src/features/ideas/`: the ready-made items (`ideas.ts`: what they are and how they fill in a form) and the Ideas screen.
 - `src/features/search/`: matching and ranking (`search.ts`) and the search screen.
 - `src/features/calendar/`: what each day is marked with (`calendar-entries.ts`) and the Calendar tab.
 - `src/features/categories/`: category validation (`category-draft.ts`), the Categories list and the category form.

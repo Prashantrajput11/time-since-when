@@ -27,10 +27,12 @@ import {
 } from '@/features/common/form-parts';
 import { defaultLook } from '@/features/common/look';
 import { LookSection } from '@/features/common/look-pickers';
+import { eventDraftFromIdea, type EventIdea } from '@/features/ideas/ideas';
 import { ReminderField } from '@/features/reminders/reminder-field';
 import { useToday } from '@/hooks/use-today';
 import { formatCount, formatFullDate, formatRelative } from '@/lib/format-date';
-import { createEvent, updateEvent } from '@/services/database';
+import { createEvent, updateEvent, usePreference } from '@/services/database';
+import { requestNotificationPermission } from '@/services/notifications';
 
 import { deleteCoverImage, isStoredCover, pickCoverImage, storeCoverImage } from './cover-images';
 import {
@@ -52,17 +54,24 @@ interface EventFormProps {
   /** The event being edited; absent when creating. */
   original?: DayEvent;
   initialType?: EventType;
+  /** When creating: the ready-made idea to start from. */
+  idea?: EventIdea;
   categories: readonly Category[];
 }
 
-export function EventForm({ original, initialType = 'countdown', categories }: EventFormProps) {
+export function EventForm({ original, initialType = 'countdown', idea, categories }: EventFormProps) {
   const db = useSQLiteContext();
   const router = useRouter();
   const today = useToday();
 
-  const [initial] = useState<EventDraft>(() => (original ? draftFromEvent(original, categories) : emptyDraft(initialType, today)));
+  const [reminderTime] = usePreference('reminderTime');
+
+  const [initial] = useState<EventDraft>(() => {
+    if (original) return draftFromEvent(original, categories);
+    return idea ? eventDraftFromIdea(idea, today, reminderTime) : emptyDraft(initialType, today);
+  });
   const [draft, setDraft] = useState(initial);
-  const [lookTouched, setLookTouched] = useState(Boolean(original));
+  const [lookTouched, setLookTouched] = useState(Boolean(original ?? idea));
   const [attempted, setAttempted] = useState(false);
   const [saving, setSaving] = useState(false);
   const [savedId, setSavedId] = useState<string | null>(null);
@@ -78,8 +87,12 @@ export function EventForm({ original, initialType = 'countdown', categories }: E
   useEffect(() => {
     if (savedId === null) return;
     if (original) router.back();
-    else router.replace({ pathname: '/event/[id]', params: { id: savedId } });
-  }, [savedId, original, router]);
+    else {
+      // Back from the new item should go Home, not to the list of ideas.
+      if (idea) router.dismissAll();
+      router[idea ? 'push' : 'replace']({ pathname: '/event/[id]', params: { id: savedId } });
+    }
+  }, [savedId, original, idea, router]);
 
   const lookFor = (type: EventType, categoryId: string | null) =>
     lookTouched ? {} : defaultLook(type, categories.find((c) => c.id === categoryId));
@@ -101,7 +114,10 @@ export function EventForm({ original, initialType = 'countdown', categories }: E
         if (original.coverImageUri && original.coverImageUri !== cover) deleteCoverImage(original.coverImageUri);
         setSavedId(original.id);
       } else {
-        setSavedId(await createEvent(db, input));
+        const id = await createEvent(db, input);
+        // An idea's reminders are already on, so the switch that normally asks was never touched.
+        if (idea && input.reminders) await requestNotificationPermission().catch(() => {});
+        setSavedId(id);
       }
     } catch (error) {
       deleteCoverImage(storedCover);
@@ -156,14 +172,14 @@ export function EventForm({ original, initialType = 'countdown', categories }: E
           value={draft.title}
           onChange={(text) => update({ title: text })}
           placeholder={isCountdown ? 'e.g. Goa trip' : 'e.g. New job'}
-          autoFocus={!original}
+          autoFocus={!original && !idea}
           error={shown.title}
         />
       </Card>
 
       <FormSection title="When">
         <DateField
-          label={isCountdown ? (draft.repeats ? 'First date' : 'Date') : 'Started on'}
+          label={idea?.kind === draft.type ? idea.dateLabel : isCountdown ? (draft.repeats ? 'First date' : 'Date') : 'Started on'}
           value={draft.eventDate}
           onChange={(eventDate) => update({ eventDate })}
           helper={dateHelper}

@@ -19,6 +19,8 @@ export const ICON_CHOICES: readonly IconName[] = [
   'directions_car', 'train', 'park', 'star', 'diamond', 'rocket_launch',
   'emoji_events', 'medical_services', 'palette', 'photo_camera', 'event', 'person',
   'restart_alt', 'content_cut', 'water_drop', 'build', 'cleaning_services', 'self_improvement',
+  'pill', 'vaccines', 'stethoscope', 'dentistry', 'visibility', 'bed',
+  'receipt_long', 'credit_card', 'bolt', 'shield', 'event_repeat', 'id_card',
 ];
 
 const COLOUR_NAMES: Record<PaletteKey, string> = {

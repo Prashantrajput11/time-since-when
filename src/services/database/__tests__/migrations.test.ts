@@ -5,7 +5,7 @@
  */
 import type { DatabaseSync } from 'node:sqlite';
 
-import { DEFAULT_CATEGORIES } from '../default-categories';
+import { DEFAULT_CATEGORIES, FIRST_CATEGORIES } from '../default-categories';
 import { LATEST_VERSION, migrate } from '../migrations';
 import { getPreferenceSync, setPreference } from '../preferences';
 import { openMigratedTestDatabase, openTestDatabase } from '../testing/node-sqlite';
@@ -31,6 +31,42 @@ describe('migrate', () => {
     await migrate(db);
     await migrate(db);
     expect((raw.prepare('SELECT COUNT(*) AS n FROM categories').get() as { n: number }).n).toBe(DEFAULT_CATEGORIES.length);
+  });
+
+  describe('from version 1', () => {
+    /** A phone that has used version 1: its categories, plus the user's own. */
+    async function openVersion1(own: { id: string; name: string }[]) {
+      const test = openTestDatabase();
+      await migrate(test.db);
+      test.raw.exec("DELETE FROM categories WHERE id IN ('home-bills', 'pets', 'health')");
+      const insert = test.raw.prepare(
+        `INSERT OR REPLACE INTO categories (id, name, icon, colour, is_custom, sort_order, created_at, updated_at)
+         VALUES (?, ?, 'star', 'sky', ?, ?, '${now}', '${now}')`,
+      );
+      FIRST_CATEGORIES.forEach(({ id, name }, i) => insert.run(id, name, 0, i));
+      own.forEach(({ id, name }, i) => insert.run(id, name, 1, FIRST_CATEGORIES.length + i));
+      test.raw.exec('PRAGMA user_version = 1');
+      return test;
+    }
+    const ids = (raw: DatabaseSync) => raw.prepare('SELECT id FROM categories ORDER BY sort_order').all().map((c) => c.id);
+
+    it('adds the new categories before Other and keeps the user’s own last', async () => {
+      const { raw, db } = await openVersion1([{ id: 'plants', name: 'Plants' }]);
+      await migrate(db);
+      expect(userVersion(raw)).toBe(LATEST_VERSION);
+      expect(ids(raw)).toEqual([...DEFAULT_CATEGORIES.map((c) => c.id), 'plants']);
+    });
+
+    it('moves the items of the user’s own category with the same name', async () => {
+      const { raw, db } = await openVersion1([{ id: 'mine', name: ' pets' }]);
+      raw.exec(`INSERT INTO events (id, title, type, category_id, event_date, created_at, updated_at)
+                VALUES ('e', 'Bruno', 'since', 'mine', '2024-01-01', '${now}', '${now}')`);
+      raw.exec(`INSERT INTO activities (id, title, category_id, created_at, updated_at) VALUES ('a', 'Vet', 'mine', '${now}', '${now}')`);
+      await migrate(db);
+      expect(raw.prepare("SELECT category_id FROM events WHERE id = 'e'").get()?.category_id).toBe('pets');
+      expect(raw.prepare("SELECT category_id FROM activities WHERE id = 'a'").get()?.category_id).toBe('pets');
+      expect(ids(raw)).toEqual(DEFAULT_CATEGORIES.map((c) => c.id));
+    });
   });
 
   it('refuses a database from a newer app version', async () => {

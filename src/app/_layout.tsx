@@ -85,6 +85,7 @@ function RootNavigator() {
         <Stack.Screen name="activity/new" options={{ animation: 'slide_from_bottom' }} />
         <Stack.Screen name="activity/[id]/edit" options={{ animation: 'slide_from_bottom' }} />
         <Stack.Screen name="search" options={{ animation: 'fade' }} />
+        <Stack.Screen name="ideas" />
         <Stack.Screen name="archive" />
         <Stack.Screen name="categories" />
         <Stack.Screen name="category/new" options={{ animation: 'slide_from_bottom' }} />
