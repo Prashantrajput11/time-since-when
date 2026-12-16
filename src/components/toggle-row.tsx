@@ -16,7 +16,13 @@ interface ToggleRowProps {
 
 /** A labelled on/off switch; the whole row is the touch target. */
 export function ToggleRow({ icon, label, description, value, onChange }: ToggleRowProps) {
-  const { colors, accent } = useTheme();
+  const { scheme, colors, accent } = useTheme();
+  // The knob overhangs the track, so it has to stand out from the card too:
+  // in dark mode that means a light knob, on the deeper accent.
+  const knob =
+    scheme === 'dark'
+      ? { track: accent.soft, on: colors.text, off: colors.textSecondary }
+      : { track: accent.strong, on: colors.surface, off: colors.surface };
   return (
     <Pressable
       accessibilityRole="switch"
@@ -38,8 +44,8 @@ export function ToggleRow({ icon, label, description, value, onChange }: ToggleR
       <Switch
         value={value}
         onValueChange={onChange}
-        trackColor={{ false: colors.surfaceMuted, true: accent.strong }}
-        thumbColor={colors.surface}
+        trackColor={{ false: colors.surfaceMuted, true: knob.track }}
+        thumbColor={value ? knob.on : knob.off}
         importantForAccessibility="no"
       />
     </Pressable>

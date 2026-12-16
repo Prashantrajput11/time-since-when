@@ -1,4 +1,4 @@
-import { Text, type TextProps } from 'react-native';
+import { StyleSheet, Text, type TextProps } from 'react-native';
 
 import { fonts, typography, useTheme, type TextVariant } from '@/theme';
 
@@ -21,7 +21,7 @@ export function AppText({ variant = 'body', tone = 'default', style, ...props }:
     inverse: colors.onInverse,
     danger: colors.danger,
   }[tone];
-  return <Text maxFontSizeMultiplier={maxFontSizeMultiplier} {...props} style={[variantStyle, { color }, style]} />;
+  return <Text maxFontSizeMultiplier={maxFontSizeMultiplier} {...props} style={[styles.text, variantStyle, { color }, style]} />;
 }
 
 /**
@@ -32,3 +32,11 @@ export function Em({ children }: { children: TextProps['children'] }) {
   const { accent } = useTheme();
   return <Text style={{ fontFamily: fonts.displayItalic, color: accent.strong }}>{children}</Text>;
 }
+
+const styles = StyleSheet.create({
+  text: {
+    // Text clips to its measured box by default, and the serif italic leans
+    // out of it: the last digit of a counter lost its right edge on Android.
+    overflow: 'visible',
+  },
+});
