@@ -8,12 +8,12 @@
     "scheme": "daystracker",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "icon": "./assets/expo.icon",
+      "icon": "./assets/images/icon.png",
       "bundleIdentifier": "com.prashantdev11.daystracker"
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#F4EEE5",
+        "backgroundColor": "#FFCB2E",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
@@ -28,7 +28,7 @@
         {
           "backgroundColor": "#F4EEE5",
           "image": "./assets/images/splash-icon.png",
-          "imageWidth": 76,
+          "imageWidth": 140,
           "dark": {
             "backgroundColor": "#181411"
           }
