@@ -1,6 +1,7 @@
 import Constants from 'expo-constants';
 import { useRouter } from 'expo-router';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { openBrowserAsync } from 'expo-web-browser';
+import { Alert, Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText, Em } from '@/components/app-text';
 import { Card } from '@/components/card';
@@ -26,6 +27,10 @@ const WEEK_START_OPTIONS = [
   { value: 'monday', label: 'Monday' },
   { value: 'sunday', label: 'Sunday' },
 ] as const satisfies readonly { value: WeekStart; label: string }[];
+
+const PRIVACY_POLICY_URL = 'https://prashantrajput11.github.io/days-tracker-privacy/';
+const openPrivacyPolicy = () =>
+  void openBrowserAsync(PRIVACY_POLICY_URL).catch(() => Alert.alert('Couldn’t open the page', PRIVACY_POLICY_URL));
 
 const ACCENT_LABELS: Record<AccentKey, string> = {
   terracotta: 'Terracotta',
@@ -122,6 +127,11 @@ export default function SettingsScreen() {
             <AppText>Your data</AppText>
             <AppText tone="secondary">{account ? 'This phone and your Drive' : 'Only on this phone'}</AppText>
           </View>
+          <View style={[styles.divider, { backgroundColor: colors.border }]} />
+          <Pressable accessibilityRole="link" hitSlop={spacing.md} onPress={openPrivacyPolicy} style={styles.row}>
+            <AppText>Privacy policy</AppText>
+            <Icon name="chevron_right" color={colors.textTertiary} size={22} />
+          </Pressable>
         </Card>
       </View>
     </Screen>

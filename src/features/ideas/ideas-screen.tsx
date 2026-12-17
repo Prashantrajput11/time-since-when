@@ -26,8 +26,8 @@ export function IdeasScreen() {
       <TopBar leading={{ icon: 'arrow_back', label: 'Back', onPress: () => router.back() }} title="Ideas" />
       <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.xxl }]}>
         <AppText tone="secondary" style={styles.note}>
-          Pick one, set your date and save. Change how often, and when it reminds you, as you like. For health and pets, go
-          by your doctor or vet.
+          Pick one, set your date and save. Change how often, and when it reminds you, as you like. For pets, go by your
+          vet.
         </AppText>
         {IDEA_GROUPS.map((group) => (
           <View key={group.title} style={styles.group}>

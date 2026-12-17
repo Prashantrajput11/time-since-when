@@ -63,16 +63,6 @@ export const IDEA_GROUPS: readonly { title: string; ideas: readonly Idea[] }[] =
     ],
   },
   {
-    title: 'Health',
-    ideas: [
-      { id: 'medicine-refill', kind: 'activity', title: 'Medicine refill', categoryId: 'health', icon: 'pill', colour: 'rose', target: every(30, 'daily'), remind: [0, 3] },
-      { id: 'medicine-course', kind: 'countdown', title: 'Medicine course ends', categoryId: 'health', icon: 'pill', colour: 'lavender', repeat: null, remind: [0], dateLabel: 'Last day', startOn: inDays(5) },
-      { id: 'doctor', kind: 'countdown', title: 'Doctor’s appointment', categoryId: 'health', icon: 'stethoscope', colour: 'sky', repeat: null, remind: [0, 1], dateLabel: 'Appointment', startOn: inDays(7) },
-      { id: 'dentist', kind: 'activity', title: 'Dental check-up', categoryId: 'health', icon: 'dentistry', colour: 'mint', target: every(6, 'monthly'), remind: [0, 14] },
-      { id: 'eye-test', kind: 'activity', title: 'Eye test', categoryId: 'health', icon: 'visibility', colour: 'stone', target: every(1, 'yearly'), remind: [0, 14] },
-    ],
-  },
-  {
     title: 'People & plans',
     ideas: [
       { id: 'birthday', kind: 'countdown', title: 'Birthday', categoryId: 'birthday', icon: 'cake', colour: 'coral', repeat: every(1, 'yearly'), remind: [0, 7], dateLabel: 'Date of birth, or the next birthday', startOn: (today) => today },
