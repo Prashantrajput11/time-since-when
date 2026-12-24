@@ -49,7 +49,8 @@
           "color": "#A24C31",
           "enableRemoteNotifications": false
         }
-      ]
+      ],
+      "./plugins/with-release-signing"
     ],
     "experiments": {
       "typedRoutes": true,
