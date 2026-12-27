@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
+import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { IconName } from '@/domain/models';
@@ -15,18 +16,27 @@ interface TopBarProps {
   actions?: ReactNode;
   /** Floats over a photo or coloured hero: no background, round button backgrounds. */
   overlay?: boolean;
+  /**
+   * For screens whose own heading says the title, like detail screens: false
+   * hides it until the heading scrolls away, then the bar turns solid and shows it.
+   */
+  scrolled?: boolean;
 }
 
 /** The bar at the top of secondary screens (detail, create, edit). */
-export function TopBar({ leading, title, actions, overlay }: TopBarProps) {
+export function TopBar({ leading, title, actions, overlay, scrolled }: TopBarProps) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
+  const solid = scrolled === true;
+  const titleShown = scrolled !== false;
   return (
     <View
       style={[
         styles.bar,
         { paddingTop: insets.top + spacing.sm },
-        overlay ? styles.overlay : { backgroundColor: colors.background },
+        overlay
+          ? styles.overlay
+          : { backgroundColor: solid ? colors.surface : colors.background, borderBottomColor: solid ? colors.border : 'transparent' },
       ]}
     >
       <IconButton
@@ -35,9 +45,15 @@ export function TopBar({ leading, title, actions, overlay }: TopBarProps) {
         onPress={leading.onPress}
         background={overlay ? colors.surface : undefined}
       />
-      <AppText variant="title" numberOfLines={1} style={styles.title} accessibilityRole="header">
-        {title}
-      </AppText>
+      <View style={styles.title}>
+        {title && titleShown ? (
+          <Animated.View entering={scrolled === undefined ? undefined : FadeIn.duration(160)} exiting={FadeOut.duration(120)}>
+            <AppText variant="title" numberOfLines={1} accessibilityRole="header">
+              {title}
+            </AppText>
+          </Animated.View>
+        ) : null}
+      </View>
       <View style={styles.actions}>{actions}</View>
     </View>
   );
@@ -50,6 +66,8 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     paddingHorizontal: spacing.md,
     paddingBottom: spacing.sm,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: 'transparent',
   },
   overlay: {
     position: 'absolute',

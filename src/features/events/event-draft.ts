@@ -87,6 +87,24 @@ export function draftToInput(draft: EventDraft): EventInput {
   };
 }
 
+/** What a preview needs besides the draft: the item's id and created time, and a name while it has none. */
+export interface PreviewBasis {
+  id: string;
+  createdAt: string;
+  /** Stands in for an empty name, e.g. 'Goa trip'. */
+  title: string;
+}
+
+/**
+ * The event as it would be saved, for the form's live preview. A repeat the
+ * form shows as wrong is left out, so the preview never counts with it.
+ */
+export function previewEvent(draft: EventDraft, { id, createdAt, title }: PreviewBasis, errors: DraftErrors = {}): DayEvent {
+  const ruleIsWrong = Boolean(errors.interval || errors.endDate);
+  const input = draftToInput(ruleIsWrong ? { ...draft, repeats: false } : draft);
+  return { ...input, title: input.title || title, id, isArchived: false, createdAt, updatedAt: createdAt };
+}
+
 export type DraftErrors = Partial<Record<'title' | 'eventDate' | 'interval' | 'endDate' | 'reminders', string>>;
 
 /**

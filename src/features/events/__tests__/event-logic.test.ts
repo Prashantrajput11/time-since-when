@@ -1,7 +1,7 @@
 import type { DayEvent } from '@/domain/models';
 
-import { draftFromEvent, draftToInput, emptyDraft, validateDraft, type EventDraft } from '../event-draft';
-import { describeEvent, describeRule, waitProgress } from '../event-view';
+import { draftFromEvent, draftToInput, emptyDraft, previewEvent, validateDraft, type EventDraft } from '../event-draft';
+import { celebrates, describeEvent, describeRule, waitProgress } from '../event-view';
 
 const TODAY = '2026-12-11';
 
@@ -62,12 +62,55 @@ describe('describeEvent', () => {
     const view = describeEvent(event({ type: 'since', eventDate: '2020-02-14' }), TODAY);
     expect(view).toMatchObject({ value: '2,492', unit: 'days', typeLabel: 'Since', isUpcoming: false });
     expect(view.dateLine).toMatch(/^Since /);
+    expect(view.stripLabel).toBe(view.dateLine);
+    expect(view.repeatLabel).toBeNull();
   });
 
   it('mentions the repeat on countdowns', () => {
     const view = describeEvent(event({ eventDate: '1990-12-25', recurrence: { frequency: 'yearly', interval: 1 } }), TODAY);
     expect(view.dateLine).toMatch(/every year$/);
     expect(view.focusDate).toBe('2026-12-25');
+  });
+
+  it('puts the date alone on the strip, and the repeat apart', () => {
+    const once = describeEvent(event({}), TODAY);
+    expect(once.stripLabel).toBe(once.dateLine);
+    expect(once.repeatLabel).toBeNull();
+
+    const yearly = describeEvent(event({ eventDate: '1990-12-25', recurrence: { frequency: 'yearly', interval: 1 } }), TODAY);
+    expect(yearly.stripLabel).toBe(once.stripLabel);
+    expect(yearly.repeatLabel).toBe('Every year');
+    expect(yearly.dateLine).toBe(`${yearly.stripLabel} · every year`);
+  });
+
+  it('keeps the date on the strip on the day and after it', () => {
+    const today = describeEvent(event({ eventDate: TODAY }), TODAY);
+    expect(today.value).toBe('Today');
+    expect(today.stripLabel).toBe(today.dateLine);
+    expect(describeEvent(event({ eventDate: '2026-12-01' }), TODAY).stripLabel).toBe(describeEvent(event({ eventDate: '2026-12-01' }), TODAY).dateLine);
+  });
+});
+
+describe('celebrates', () => {
+  const on = (overrides: Partial<DayEvent>) => celebrates(describeEvent(event(overrides), TODAY), TODAY);
+
+  it('marks a countdown on its day, and not before', () => {
+    expect(on({ eventDate: TODAY })).toBe(true);
+    expect(on({ eventDate: '2026-12-12' })).toBe(false);
+  });
+
+  it('marks a since day every 100th day and on its anniversary', () => {
+    // 2026-09-02 is 100 days before 2026-12-11.
+    expect(on({ type: 'since', eventDate: '2026-09-02' })).toBe(true);
+    expect(on({ type: 'since', eventDate: '2026-09-03' })).toBe(false);
+    expect(on({ type: 'since', eventDate: '2020-12-11' })).toBe(true);
+    // Day one is the calendar's, not a celebration.
+    expect(on({ type: 'since', eventDate: TODAY })).toBe(false);
+  });
+
+  it('follows a since day’s own repeat', () => {
+    expect(on({ type: 'since', eventDate: '2026-10-11', recurrence: { frequency: 'monthly', interval: 1, endDate: null } })).toBe(true);
+    expect(on({ type: 'since', eventDate: '2026-10-11' })).toBe(false);
   });
 });
 
@@ -161,5 +204,23 @@ describe('event reminders', () => {
     const draft = { ...emptyDraft('countdown', TODAY), title: 'Goa', eventDate: '2026-12-25', reminders: { offsetsDays: [], time: '09:00' } };
     expect(validateDraft(draft, TODAY).reminders).toMatch(/at least one/);
     expect(validateDraft({ ...draft, type: 'since', eventDate: '2020-01-01' }, TODAY).reminders).toBeUndefined();
+  });
+});
+
+describe('previewEvent', () => {
+  const basis = { id: 'preview', createdAt: new Date(2026, 11, 1, 12).toISOString(), title: 'e.g. Goa trip' };
+
+  it('is the event as it would be saved, with a stand-in name', () => {
+    const draft = { ...emptyDraft('countdown', TODAY), eventDate: '2026-12-25' };
+    const preview = describeEvent(previewEvent(draft, basis), TODAY);
+    expect(preview.event.title).toBe('e.g. Goa trip');
+    expect(preview.value).toBe('14');
+    expect(describeEvent(previewEvent({ ...draft, title: ' Goa ' }, basis), TODAY).event.title).toBe('Goa');
+  });
+
+  it('leaves out a repeat the form says is wrong', () => {
+    const draft = { ...emptyDraft('countdown', TODAY), repeats: true, frequency: 'monthly' as const, interval: 1 };
+    expect(previewEvent(draft, basis).recurrence).not.toBeNull();
+    expect(previewEvent(draft, basis, { endDate: 'Before the first date' }).recurrence).toBeNull();
   });
 });

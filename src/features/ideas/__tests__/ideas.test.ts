@@ -1,10 +1,19 @@
 import { draftToActivityInput, validateActivityDraft } from '@/features/activities/activity-draft';
-import { ICON_CHOICES } from '@/features/common/look-pickers';
+import { ICON_CHOICES } from '@/features/common/look';
 import { draftToInput, validateDraft } from '@/features/events/event-draft';
 import { REMINDER_OFFSETS } from '@/features/reminders/reminder-plan';
 import { DEFAULT_CATEGORIES } from '@/services/database/default-categories';
 
-import { activityDraftFromIdea, describeIdea, eventDraftFromIdea, findActivityIdea, findEventIdea, IDEA_GROUPS } from '../ideas';
+import {
+  activityDraftFromIdea,
+  describeIdea,
+  eventDraftFromIdea,
+  findActivityIdea,
+  findEventIdea,
+  IDEA_GROUPS,
+  ideaRoute,
+  QUICK_STARTS,
+} from '../ideas';
 
 jest.mock('@/features/common/form-parts', () => ({}));
 
@@ -54,5 +63,11 @@ describe('ideas', () => {
     expect(describeIdea(findEventIdea('rent')!)).toBe('Countdown, every month');
     expect(describeIdea(findActivityIdea('haircut')!)).toBe('Activity, every 4 weeks');
     expect(describeIdea(findEventIdea('trip')!)).toBe('Countdown');
+  });
+
+  it('offer six quick starts for the first Home, opening the same filled-in forms', () => {
+    expect(QUICK_STARTS.map(({ title }) => title)).toEqual(['Birthday', 'Trip', 'Rent', 'Together', 'Haircut', 'Pet vaccination']);
+    expect(ideaRoute(findActivityIdea('haircut')!)).toEqual({ pathname: '/activity/new', params: { idea: 'haircut' } });
+    expect(ideaRoute(findEventIdea('anniversary')!)).toEqual({ pathname: '/event/new', params: { type: 'since', idea: 'anniversary' } });
   });
 });

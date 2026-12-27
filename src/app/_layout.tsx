@@ -1,8 +1,6 @@
 import { DMSans_400Regular } from '@expo-google-fonts/dm-sans/400Regular';
 import { DMSans_500Medium } from '@expo-google-fonts/dm-sans/500Medium';
 import { DMSans_600SemiBold } from '@expo-google-fonts/dm-sans/600SemiBold';
-import { Fraunces_500Medium } from '@expo-google-fonts/fraunces/500Medium';
-import { Fraunces_600SemiBold_Italic } from '@expo-google-fonts/fraunces/600SemiBold_Italic';
 import { useFonts } from 'expo-font';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider as NavigationThemeProvider, type ErrorBoundaryProps } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
@@ -28,8 +26,9 @@ const DATABASE_OPTIONS = { enableChangeListener: true };
 
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
-    Fraunces_500Medium,
-    Fraunces_600SemiBold_Italic,
+    // The names are fonts.numbers and fonts.titles in the theme.
+    BricolageGrotesque_CondensedExtraBold: require('@/assets/fonts/BricolageGrotesque-CondensedExtraBold.ttf'),
+    BricolageGrotesque_TitleBold: require('@/assets/fonts/BricolageGrotesque-TitleBold.ttf'),
     DMSans_400Regular,
     DMSans_500Medium,
     DMSans_600SemiBold,

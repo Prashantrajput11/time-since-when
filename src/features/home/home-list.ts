@@ -8,6 +8,8 @@ import type { ActivityWithLogs, HomeSort } from '@/services/database';
 export type HomeFilter = 'all' | 'upcoming' | 'since' | 'activities';
 
 export interface HomeStats {
+  /** Everything, finished countdowns included: the count on the All tab. */
+  total: number;
   upcoming: number;
   since: number;
   activities: number;
@@ -141,6 +143,7 @@ export function buildHomeList(
 ): HomeList {
   const all = toItems(events, activities, today);
   const stats: HomeStats = {
+    total: all.length,
     upcoming: all.filter((item) => item.kind === 'event' && item.view.isUpcoming).length,
     since: all.filter((item) => item.itemKind === 'since').length,
     activities: activities.length,
@@ -164,4 +167,58 @@ export function buildHomeList(
     items,
     isEmpty: all.length === 0,
   };
+}
+
+/** The groups of Home's list in the smart order. Favourites lead their own group. */
+export type HomeSectionKey = 'upcoming' | 'activities' | 'since' | 'done';
+
+export interface HomeSection {
+  /** 'all' when the list isn't grouped (A to Z, Newest). */
+  key: HomeSectionKey | 'all';
+  /** Null when there's only one group: a title over everything says nothing. */
+  title: string | null;
+  items: HomeItem[];
+}
+
+const SECTION_ORDER: readonly HomeSectionKey[] = ['upcoming', 'activities', 'since', 'done'];
+
+const SECTION_TITLES: Record<HomeSectionKey, string> = {
+  upcoming: 'Coming up',
+  activities: 'Activities',
+  since: 'Counting since',
+  done: 'Done',
+};
+
+function sectionOf(item: HomeItem): HomeSectionKey {
+  if (item.kind === 'activity') return 'activities';
+  switch (item.view.state.kind) {
+    case 'today':
+    case 'upcoming':
+    case 'notYet':
+      return 'upcoming';
+    case 'elapsed':
+      return 'since';
+    case 'done':
+      return 'done';
+  }
+}
+
+/**
+ * Splits Home's list, already in order, into titled groups. Only the smart
+ * order is grouped, and the order within each group stays as it was, so
+ * favourites come first in theirs.
+ */
+export function homeSections(items: readonly HomeItem[], sort: HomeSort): HomeSection[] {
+  if (items.length === 0) return [];
+  if (sort !== 'smart') return [{ key: 'all', title: null, items: [...items] }];
+  const groups = new Map<HomeSectionKey, HomeItem[]>();
+  for (const item of items) {
+    const key = sectionOf(item);
+    groups.set(key, [...(groups.get(key) ?? []), item]);
+  }
+  const sections = SECTION_ORDER.flatMap((key) => {
+    const group = groups.get(key);
+    return group ? [{ key, title: SECTION_TITLES[key], items: group }] : [];
+  });
+  return sections.length > 1 ? sections : sections.map((section) => ({ ...section, title: null }));
 }

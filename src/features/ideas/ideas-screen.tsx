@@ -9,17 +9,14 @@ import { TopBar } from '@/components/top-bar';
 import { ItemRow } from '@/features/common/item-row';
 import { screenPadding, spacing, useTheme } from '@/theme';
 
-import { describeIdea, IDEA_GROUPS, type Idea } from './ideas';
+import { describeIdea, IDEA_GROUPS, ideaRoute, type Idea } from './ideas';
 
 /** Ready-made items, grouped. Picking one opens its form, filled in. */
 export function IdeasScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
-  const open = (idea: Idea) =>
-    idea.kind === 'activity'
-      ? router.push({ pathname: '/activity/new', params: { idea: idea.id } })
-      : router.push({ pathname: '/event/new', params: { type: idea.kind, idea: idea.id } });
+  const open = (idea: Idea) => router.push(ideaRoute(idea));
 
   return (
     <View style={[styles.screen, { backgroundColor: colors.background }]}>
@@ -41,7 +38,8 @@ export function IdeasScreen() {
                   title={idea.title}
                   caption={caption}
                   accessibilityLabel={`${idea.title}. ${caption}`}
-                  trailing={<Icon name="add" color={colors.textSecondary} size={22} />}
+                  // It opens a form; nothing is added until that's saved.
+                  trailing={<Icon name="chevron_right" color={colors.textSecondary} size={22} />}
                   onPress={() => open(idea)}
                 />
               );

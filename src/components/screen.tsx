@@ -7,7 +7,7 @@ import { screenPadding, spacing, useTheme } from '@/theme';
 import { AppText } from './app-text';
 
 interface ScreenProps {
-  /** Small capitals above the title, e.g. the weekday. */
+  /** A small line above the title, e.g. the weekday. */
   kicker?: string;
   /** Text, or text with an `<Em>` highlight. */
   title: ReactNode;
@@ -19,7 +19,7 @@ interface ScreenProps {
   children: ReactNode;
 }
 
-/** A tab screen: kicker, large serif title, scrolling content. */
+/** A tab screen: kicker, large title, scrolling content. */
 export function Screen({ kicker, title, titleLabel, subtitle, headerAccessory, children }: ScreenProps) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
@@ -35,7 +35,7 @@ export function Screen({ kicker, title, titleLabel, subtitle, headerAccessory, c
   );
 }
 
-/** The kicker, big serif title and optional accessory, for screens that scroll a list themselves. */
+/** The kicker, big title and optional accessory, for screens that scroll a list themselves. */
 export function ScreenHeader({ kicker, title, titleLabel, subtitle, headerAccessory }: Omit<ScreenProps, 'children'>) {
   return (
     <View style={styles.header}>

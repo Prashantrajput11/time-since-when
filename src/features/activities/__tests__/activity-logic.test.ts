@@ -6,6 +6,7 @@ import {
   draftFromActivity,
   draftToActivityInput,
   emptyActivityDraft,
+  previewActivity,
   validateActivityDraft,
   validateLog,
   type ActivityDraft,
@@ -68,6 +69,15 @@ describe('describeActivity', () => {
     const overdue = describeActivity(activity(target), logs('2026-11-26'), TODAY);
     expect(overdue.due).toEqual({ kind: 'overdue', days: 1, text: 'Overdue by 1 day' });
     expect(overdue.targetProgress).toBe(1);
+  });
+
+  it('puts when it is due on the strip, else the target, else the last time', () => {
+    const target = { targetInterval: { frequency: 'weekly' as const, interval: 2 } };
+    expect(describeActivity(activity(target), logs('2026-12-04'), TODAY).stripLabel).toBe('Due in 7 days');
+    expect(describeActivity(activity(target), logs('2026-11-26'), TODAY).stripLabel).toBe('Overdue by 1 day');
+    expect(describeActivity(activity(target), logs(null), TODAY).stripLabel).toBe('Every 2 weeks');
+    expect(describeActivity(activity(), logs('2026-11-29'), TODAY).stripLabel).toBe(`Last ${formatFullDate('2026-11-29')}`);
+    expect(describeActivity(activity(), logs(null), TODAY).stripLabel).toBe('Not logged yet');
   });
 
   it('gives the average gap from all logs', () => {
@@ -154,5 +164,15 @@ describe('activity reminders', () => {
     const empty = { ...base, hasTarget: true, reminders: { offsetsDays: [], time: '18:30' } };
     expect(validateActivityDraft(empty, '2026-12-11').reminders).toMatch(/at least one/);
     expect(validateActivityDraft({ ...empty, hasTarget: false }, '2026-12-11').reminders).toBeUndefined();
+  });
+});
+
+describe('previewActivity', () => {
+  it('is the activity as it would be saved, with a stand-in name', () => {
+    const basis = { id: 'preview', createdAt: new Date(2026, 11, 1, 12).toISOString(), title: 'e.g. Haircut' };
+    const draft = { ...emptyActivityDraft('2026-12-11'), hasTarget: true, frequency: 'weekly' as const, interval: 4 };
+    const preview = previewActivity(draft, basis);
+    expect(preview).toMatchObject({ id: 'preview', title: 'e.g. Haircut', targetInterval: { frequency: 'weekly', interval: 4 } });
+    expect(previewActivity({ ...draft, title: 'Haircut', hasTarget: false }, basis)).toMatchObject({ title: 'Haircut', targetInterval: null });
   });
 });

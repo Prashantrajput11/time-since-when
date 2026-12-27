@@ -29,12 +29,13 @@ const TYPES = [
 export function SearchScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { colors } = useTheme();
+  const { colors, accent } = useTheme();
   const today = useToday();
   const events = useEvents();
   const activities = useActivities();
   const categories = useCategories();
   const [query, setQuery] = useState('');
+  const [focused, setFocused] = useState(false);
   const [type, setType] = useState<SearchType>('all');
   const [categoryId, setCategoryId] = useState<string | null>(null);
 
@@ -109,11 +110,19 @@ export function SearchScreen() {
     <View style={[styles.screen, { backgroundColor: colors.background, paddingTop: insets.top + spacing.sm }]}>
       <View style={styles.bar}>
         <IconButton icon="arrow_back" label="Back" onPress={() => router.back()} />
-        <View style={[styles.field, { backgroundColor: colors.surfaceMuted }]}>
-          <Icon name="search" color={colors.textSecondary} size={22} />
+        {/* Outlined in the accent while it has the keyboard, so it's clear where typing goes. */}
+        <View
+          style={[
+            styles.field,
+            { backgroundColor: focused ? colors.surface : colors.surfaceMuted, borderColor: focused ? accent.strong : 'transparent' },
+          ]}
+        >
+          <Icon name="search" color={focused ? accent.strong : colors.textSecondary} size={22} />
           <TextInput
             value={query}
             onChangeText={setQuery}
+            onFocus={() => setFocused(true)}
+            onBlur={() => setFocused(false)}
             placeholder="Search your days"
             placeholderTextColor={colors.textSecondary}
             autoFocus
@@ -195,6 +204,7 @@ const styles = StyleSheet.create({
     paddingLeft: spacing.md,
     paddingRight: spacing.xs,
     borderRadius: radii.chip,
+    borderWidth: 2,
   },
   input: {
     flex: 1,

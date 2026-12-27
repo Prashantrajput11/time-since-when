@@ -11,11 +11,22 @@ import { ProgressBar } from '@/components/progress-bar';
 import { TopBar } from '@/components/top-bar';
 import { daysBetween, historyWithGaps, summarizeLogs, type CivilDate } from '@/domain/calculations';
 import type { Category } from '@/domain/models';
-import { ArchivedBanner, DetailHero, DetailMissing, DetailRows, DetailSection, detailStyles, heroCounter } from '@/features/common/detail-parts';
+import {
+  ArchivedBanner,
+  DetailCounter,
+  DetailMissing,
+  DetailPage,
+  DetailSection,
+  detailStyles,
+  DetailTiles,
+  useScrolledPastPage,
+  type DetailTile,
+} from '@/features/common/detail-parts';
 import { resolveLook } from '@/features/common/look';
 import { ReminderSection } from '@/features/reminders/reminder-section';
 import { useToday } from '@/hooks/use-today';
-import { dayUnit, formatCount, formatFullDate, formatLongDateWithYear, formatRelative } from '@/lib/format-date';
+import { dayUnit, formatCount, formatFullDate, formatLongDateWithYear, formatRelative, formatShortDate } from '@/lib/format-date';
+import { capitalise } from '@/lib/text';
 import { useActivityDetail, useCategories, type ActivityDetail } from '@/services/database';
 import { spacing, useTheme } from '@/theme';
 
@@ -83,14 +94,16 @@ function Detail({ detail, category, today, onBack, onMore, logSheet }: DetailPro
   const swatch = palette[look.colour];
   const neverDone = view.stats.daysSince === null;
   const history = historyWithGaps(occurrences);
-  const counter = heroCounter(view.value);
+  const overdue = view.due?.kind === 'overdue';
   const openHistory = () => router.push({ pathname: '/activity/[id]/history', params: { id: activity.id } });
+  const scroll = useScrolledPastPage();
 
   return (
     <>
       <TopBar
-        overlay
         leading={{ icon: 'arrow_back', label: 'Back', onPress: onBack }}
+        title={activity.title}
+        scrolled={scroll.past}
         actions={
           <>
             <IconButton
@@ -98,55 +111,46 @@ function Detail({ detail, category, today, onBack, onMore, logSheet }: DetailPro
               label={activity.isFavourite ? 'Remove from favourites' : 'Add to favourites'}
               selected={activity.isFavourite}
               color={activity.isFavourite ? accent.strong : colors.text}
-              background={colors.surface}
+              background={activity.isFavourite ? accent.tint : undefined}
               onPress={() => actions.toggleFavourite(activity)}
             />
             <IconButton
               icon="edit"
               label="Edit"
-              background={colors.surface}
               onPress={() => router.push({ pathname: '/activity/[id]/edit', params: { id: activity.id } })}
             />
-            <IconButton icon="more_vert" label="More options" background={colors.surface} onPress={onMore} />
+            <IconButton icon="more_vert" label="More options" onPress={onMore} />
           </>
         }
       />
-      <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + spacing.xxl }}>
-        <DetailHero icon={look.icon} colour={look.colour} />
-
+      <ScrollView
+        onScroll={scroll.onScroll}
+        scrollEventThrottle={32}
+        contentContainerStyle={{ paddingBottom: insets.bottom + spacing.xxl }}
+      >
         <View style={detailStyles.body}>
           {activity.isArchived ? <ArchivedBanner onRestore={() => void actions.setArchived(activity, false)} /> : null}
-          <View style={detailStyles.titleBlock}>
-            <AppText variant="kicker" tone="secondary">
-              {category ? `${view.typeLabel} · ${category.name}` : view.typeLabel}
-            </AppText>
-            <AppText variant="display" accessibilityRole="header">
-              {activity.title}
-            </AppText>
-          </View>
-
-          <View accessible accessibilityLabel={view.summary} style={detailStyles.counterBlock}>
-            <View style={detailStyles.count}>
-              <AppText variant={counter.variant} style={[counter.style, { color: neverDone ? colors.textSecondary : swatch.ink }]}>
-                {view.value}
+          <DetailPage
+            colours={overdue ? { strip: colors.danger, onStrip: colors.onDanger } : swatch}
+            icon={look.icon}
+            kicker={category ? `${view.typeLabel} · ${category.name}` : view.typeLabel}
+            title={activity.title}
+            onLayout={scroll.onPageLayout}
+          >
+            <View accessible accessibilityLabel={view.summary} style={detailStyles.counterBlock}>
+              <DetailCounter value={view.value} unit={view.unit} faded={neverDone} />
+              <AppText variant="bodyStrong" tone="secondary" style={detailStyles.date}>
+                {view.stats.lastDate ? `Last done ${formatLongDateWithYear(view.stats.lastDate)}` : 'Log it the next time you do it.'}
               </AppText>
-              {view.unit ? (
-                <AppText variant="heading" tone="secondary" style={detailStyles.unit}>
-                  {view.unit}
-                </AppText>
-              ) : null}
             </View>
-            <AppText variant="bodyStrong" tone="secondary">
-              {view.stats.lastDate ? `Last done ${formatLongDateWithYear(view.stats.lastDate)}` : 'Log it the next time you do it.'}
-            </AppText>
-          </View>
+          </DetailPage>
 
           <Button label="Log it" icon="add" accessibilityLabel={`Log ${activity.title}`} onPress={() => logSheet.log(activity)} />
 
-          <TargetProgress view={view} ink={swatch.ink} track={swatch.accent} />
+          <TargetProgress view={view} ink={overdue ? colors.danger : swatch.strip} track={colors.surfaceMuted} />
 
           <DetailSection title="Stats">
-            <DetailRows rows={statRows(view, today)} />
+            <DetailTiles tiles={statTiles(view, today)} />
           </DetailSection>
 
           <ReminderSection
@@ -219,18 +223,27 @@ function TargetProgress({ view, ink, track }: { view: ActivityView; ink: string;
   );
 }
 
-function statRows(view: ActivityView, today: CivilDate): [string, string][] {
+/** Four tiles: how often, the usual gap, the target and when it's next due. */
+function statTiles(view: ActivityView, today: CivilDate): DetailTile[] {
   const { stats } = view;
-  const rows: [string, string][] = [['Times logged', formatCount(stats.count)]];
-  if (stats.averageIntervalDays !== null) {
-    rows.push(['Average gap', `${formatCount(stats.averageIntervalDays)} ${dayUnit(stats.averageIntervalDays)}`]);
-  }
-  rows.push(['Target', view.targetText ?? 'None']);
-  if (stats.nextDue) {
-    const days = daysBetween(today, stats.nextDue);
-    rows.push([days < 0 ? 'Was due' : 'Next due', `${formatFullDate(stats.nextDue)}, ${formatRelative(days)}`]);
-  }
-  return rows;
+  const average = stats.averageIntervalDays;
+  const dueIn = stats.nextDue ? daysBetween(today, stats.nextDue) : null;
+  return [
+    { value: formatCount(stats.count), label: stats.count === 1 ? 'time logged' : 'times logged' },
+    average !== null
+      ? { value: formatCount(average), label: `${dayUnit(average)} apart, on average` }
+      : { value: '—', label: 'apart, on average', accessibilityLabel: 'Average gap: not enough logs yet' },
+    { value: view.targetText ?? 'No target', label: 'target', words: true },
+    stats.nextDue && dueIn !== null
+      ? {
+          value: formatShortDate(stats.nextDue),
+          label: dueIn < 0 ? 'was due' : 'next due',
+          detail: capitalise(formatRelative(dueIn)),
+          words: true,
+          accessibilityLabel: `${dueIn < 0 ? 'Was due' : 'Next due'} ${formatFullDate(stats.nextDue)}, ${formatRelative(dueIn)}`,
+        }
+      : { value: '—', label: 'next due', words: true, accessibilityLabel: 'Next due: no target set' },
+  ];
 }
 
 const styles = StyleSheet.create({

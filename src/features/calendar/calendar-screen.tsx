@@ -1,14 +1,15 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { PanResponder, Pressable, StyleSheet, View } from 'react-native';
+import Animated, { FadeInLeft, FadeInRight } from 'react-native-reanimated';
 
 import { AppText, Em } from '@/components/app-text';
 import { Card } from '@/components/card';
 import { Icon } from '@/components/icon';
 import { PillButton } from '@/components/pill-button';
 import { Screen } from '@/components/screen';
-import { SectionHeader } from '@/components/section-header';
 import {
+  addDays,
   daysInMonth,
   formatDate,
   monthGrid,
@@ -25,7 +26,7 @@ import { resolveLook } from '@/features/common/look';
 import { useToday } from '@/hooks/use-today';
 import { formatCount, formatLongDate, formatMonthParts, weekdayNames } from '@/lib/format-date';
 import { useActivities, useCategories, useEvents, useOccurrencesBetween, usePreference } from '@/services/database';
-import { fonts, spacing, useTheme } from '@/theme';
+import { fonts, radii, spacing, useTheme } from '@/theme';
 
 import { calendarEntries, countMarkers, markersOf, MARKER_ORDER, type CalendarEntry, type MarkerKind } from './calendar-entries';
 
@@ -56,6 +57,16 @@ const firstOf = ({ year, month }: YearMonth) => formatDate({ year, month, day: 1
 const lastOf = ({ year, month }: YearMonth) => formatDate({ year, month, day: daysInMonth(year, month) });
 const sameMonth = (a: YearMonth, b: YearMonth) => a.year === b.year && a.month === b.month;
 
+/** A week of the grid with the neighbouring months' days filled in, so it has no gaps. */
+function fullWeek(week: readonly (CivilDate | null)[]): { date: CivilDate; outside: boolean }[] {
+  const known = week.findIndex(Boolean);
+  const anchor = week[known] as CivilDate;
+  return week.map((date, i) => (date ? { date, outside: false } : { date: addDays(anchor, i - known), outside: true }));
+}
+
+const NEXT_MONTH = FadeInRight.duration(220);
+const PREVIOUS_MONTH = FadeInLeft.duration(220);
+
 export function CalendarScreen() {
   const router = useRouter();
   const { colors, accent } = useTheme();
@@ -63,6 +74,8 @@ export function CalendarScreen() {
   const [weekStart] = usePreference('weekStart');
   const weekStartsOn: Weekday = weekStart === 'sunday' ? 0 : 1;
   const [shown, setShown] = useState(() => yearMonthOf(today));
+  // Which side the next month slides in from.
+  const [direction, setDirection] = useState<-1 | 1>(1);
   const [picked, setPicked] = useState<CivilDate>(today);
   const todayMonth = yearMonthOf(today);
   // A day picked in another month gives way to today, or the 1st, of the month shown.
@@ -91,14 +104,26 @@ export function CalendarScreen() {
   const label = formatMonthParts(shown);
   const selectedEntries = entries.get(selected) ?? [];
 
-  const step = (delta: -1 | 1) => setShown((current) => shiftMonth(current, delta));
+  const step = (delta: -1 | 1) => {
+    setDirection(delta);
+    setShown((current) => shiftMonth(current, delta));
+  };
+  const showMonthOf = (date: CivilDate) => {
+    const month = yearMonthOf(date);
+    setDirection(date < firstOf(shown) ? -1 : 1);
+    setShown(month);
+    setPicked(date);
+  };
 
-  // Swipe sideways over the grid to change month. Made once, so it only uses the state setter.
+  // Swipe sideways over the grid to change month. Made once, so it only uses the state setters.
   const [pan] = useState(() =>
     PanResponder.create({
       onMoveShouldSetPanResponder: (_, { dx, dy }) => Math.abs(dx) > 16 && Math.abs(dx) > Math.abs(dy) * 1.5,
       onPanResponderRelease: (_, { dx }) => {
-        if (Math.abs(dx) >= SWIPE_DISTANCE) setShown((current) => shiftMonth(current, dx < 0 ? 1 : -1));
+        if (Math.abs(dx) < SWIPE_DISTANCE) return;
+        const delta = dx < 0 ? 1 : -1;
+        setDirection(delta);
+        setShown((current) => shiftMonth(current, delta));
       },
     }),
   );
@@ -139,48 +164,67 @@ export function CalendarScreen() {
             </AppText>
           ))}
         </View>
-        {weeks.map((week) => (
-          <View key={week.find(Boolean)} style={styles.week}>
-            {week.map((date, i) => {
-              if (!date) return <View key={`empty-${i}`} style={styles.cell} />;
-              const isToday = date === today;
-              const isSelected = date === selected;
-              const dayEntries = entries.get(date);
-              const markers = markersOf(dayEntries);
-              return (
-                <Pressable
-                  key={date}
-                  accessibilityRole="button"
-                  accessibilityLabel={dayLabel(date, isToday, dayEntries)}
-                  accessibilityState={{ selected: isSelected }}
-                  onPress={() => setPicked(date)}
-                  style={styles.cell}
-                >
-                  <View
-                    style={[
-                      styles.day,
-                      isSelected && !isToday && { backgroundColor: accent.tint },
-                      isToday && { backgroundColor: accent.strong },
-                    ]}
-                  >
-                    <AppText
-                      variant="body"
-                      tone={isToday ? 'onAccent' : isSelected ? 'accent' : 'default'}
-                      style={isToday || isSelected ? styles.dayEmphasis : undefined}
+        <Animated.View key={from} entering={direction > 0 ? NEXT_MONTH : PREVIOUS_MONTH} style={styles.weeks}>
+          {weeks.map((week) => (
+            <View key={week.find(Boolean)} style={styles.week}>
+              {fullWeek(week).map(({ date, outside }) => {
+                const isToday = date === today;
+                if (outside) {
+                  return (
+                    <Pressable
+                      key={date}
+                      accessibilityRole="button"
+                      accessibilityLabel={`${dayLabel(date, isToday, undefined)}, ${date < from ? 'previous' : 'next'} month`}
+                      onPress={() => showMonthOf(date)}
+                      style={styles.cell}
                     >
-                      {parseDate(date).day}
-                    </AppText>
-                  </View>
-                  <View style={styles.markers}>
-                    {markers.map((marker) => (
-                      <Marker key={marker} kind={marker} />
-                    ))}
-                  </View>
-                </Pressable>
-              );
-            })}
-          </View>
-        ))}
+                      <View style={[styles.day, isToday && { borderColor: accent.strong, borderWidth: 2 }]}>
+                        <AppText variant="body" style={{ color: colors.textTertiary }}>
+                          {parseDate(date).day}
+                        </AppText>
+                      </View>
+                    </Pressable>
+                  );
+                }
+                const isSelected = date === selected;
+                const dayEntries = entries.get(date);
+                const markers = markersOf(dayEntries);
+                return (
+                  <Pressable
+                    key={date}
+                    accessibilityRole="button"
+                    accessibilityLabel={dayLabel(date, isToday, dayEntries)}
+                    accessibilityState={{ selected: isSelected }}
+                    onPress={() => setPicked(date)}
+                    style={styles.cell}
+                  >
+                    <View
+                      style={[
+                        styles.day,
+                        // Today is filled; another chosen day gets a ring.
+                        isSelected && !isToday && { borderColor: accent.strong, borderWidth: 2 },
+                        isToday && { backgroundColor: accent.strong },
+                      ]}
+                    >
+                      <AppText
+                        variant="body"
+                        tone={isToday ? 'onAccent' : isSelected ? 'accent' : 'default'}
+                        style={isToday || isSelected ? styles.dayEmphasis : undefined}
+                      >
+                        {parseDate(date).day}
+                      </AppText>
+                    </View>
+                    <View style={styles.markers}>
+                      {markers.map((marker) => (
+                        <Marker key={marker} kind={marker} />
+                      ))}
+                    </View>
+                  </Pressable>
+                );
+              })}
+            </View>
+          ))}
+        </Animated.View>
       </Card>
 
       <Legend counts={counts} />
@@ -197,11 +241,20 @@ export function CalendarScreen() {
       )}
 
       <View style={styles.section}>
-        <SectionHeader title={formatLongDate(selected)} />
+        <View style={styles.dayHeading}>
+          <AppText variant="title" accessibilityRole="header" style={styles.dayTitle}>
+            {selected === today ? `Today, ${formatLongDate(selected)}` : formatLongDate(selected)}
+          </AppText>
+          {selectedEntries.length > 0 ? (
+            <AppText variant="label" tone="secondary">
+              {formatCount(selectedEntries.length)}
+            </AppText>
+          ) : null}
+        </View>
         {selectedEntries.length === 0 ? (
-          <Card>
-            <AppText tone="secondary">{selected === today ? 'Nothing on today.' : 'Nothing on this day.'}</AppText>
-          </Card>
+          <AppText tone="secondary" style={styles.quiet}>
+            {selected === today ? 'Nothing on today.' : 'Nothing on this day.'}
+          </AppText>
         ) : (
           selectedEntries.map((entry) => (
             <EntryRow
@@ -231,7 +284,7 @@ function dayLabel(date: CivilDate, isToday: boolean, entries: readonly CalendarE
 }
 
 /** Dot, ring, square or open square, in the kind's colour. */
-function Marker({ kind, size = 6 }: { kind: MarkerKind; size?: number }) {
+function Marker({ kind, size = 8 }: { kind: MarkerKind; size?: number }) {
   const { palette } = useTheme();
   const ink = palette[MARKER_COLOUR[kind]].ink;
   const shape = {
@@ -250,16 +303,23 @@ function Marker({ kind, size = 6 }: { kind: MarkerKind; size?: number }) {
   );
 }
 
+/** What the markers mean, as chips with this month's counts. */
 function Legend({ counts }: { counts: Record<MarkerKind, number> }) {
+  const { colors } = useTheme();
   return (
     <View style={styles.legend} accessibilityRole="summary">
       {MARKER_ORDER.map((marker) => (
-        <View key={marker} style={styles.legendItem}>
+        <View
+          key={marker}
+          accessible
+          accessibilityLabel={`${LEGEND_LABELS[marker]}: ${formatCount(counts[marker])}`}
+          style={[styles.legendChip, { backgroundColor: colors.surface, borderColor: colors.border }]}
+        >
           <Marker kind={marker} size={10} />
-          <AppText variant="caption" tone="secondary" style={styles.legendLabel}>
-            {LEGEND_LABELS[marker]}
+          <AppText variant="label">{LEGEND_LABELS[marker]}</AppText>
+          <AppText variant="label" tone="secondary">
+            {formatCount(counts[marker])}
           </AppText>
-          <AppText variant="label">{formatCount(counts[marker])}</AppText>
         </View>
       ))}
     </View>
@@ -296,6 +356,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.sm,
     paddingVertical: spacing.lg,
     gap: spacing.xs,
+    overflow: 'hidden',
+  },
+  weeks: {
+    gap: spacing.xs,
   },
   week: {
     flexDirection: 'row',
@@ -319,34 +383,45 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   dayEmphasis: {
-    fontFamily: fonts.displayItalic,
-    fontSize: 18,
+    fontFamily: fonts.numbers,
+    fontSize: 20,
+    lineHeight: 24,
   },
   markers: {
     flexDirection: 'row',
     gap: 3,
-    height: 6,
+    height: 8,
     marginTop: 4,
   },
   legend: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    columnGap: spacing.xl,
-    rowGap: spacing.sm,
-    paddingHorizontal: spacing.sm,
+    gap: spacing.sm,
     marginTop: -spacing.sm,
   },
-  legendItem: {
-    flexBasis: '40%',
-    flexGrow: 1,
+  legendChip: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
-  },
-  legendLabel: {
-    flex: 1,
+    minHeight: 34,
+    paddingHorizontal: spacing.md,
+    borderRadius: radii.chip,
+    borderWidth: StyleSheet.hairlineWidth,
   },
   section: {
     gap: spacing.md,
+  },
+  dayHeading: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    justifyContent: 'space-between',
+    gap: spacing.md,
+    paddingHorizontal: spacing.xs,
+  },
+  dayTitle: {
+    flex: 1,
+  },
+  quiet: {
+    paddingHorizontal: spacing.xs,
   },
 });

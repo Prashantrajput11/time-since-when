@@ -75,6 +75,12 @@ export function draftToActivityInput(draft: ActivityDraft): ActivityInput {
   };
 }
 
+/** The activity as it would be saved, for the form's live preview. `title` stands in while the name is empty. */
+export function previewActivity(draft: ActivityDraft, { id, createdAt, title }: { id: string; createdAt: string; title: string }): Activity {
+  const input = draftToActivityInput(draft);
+  return { ...input, title: input.title || title, id, isArchived: false, createdAt, updatedAt: createdAt };
+}
+
 /** The log a new activity starts with, if the user has done it before. */
 export function draftFirstLog(draft: ActivityDraft): OccurrenceInput | null {
   return draft.lastDone ? { occurrenceDate: draft.lastDone, note: null } : null;

@@ -1,18 +1,20 @@
 import { useNavigation, usePreventRemove, useRouter } from 'expo-router';
-import { useEffect, useEffectEvent, useRef, type ReactNode } from 'react';
-import { Alert, KeyboardAvoidingView, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react';
+import { Alert, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppText } from '@/components/app-text';
+import { BottomSheet } from '@/components/bottom-sheet';
 import { Card } from '@/components/card';
 import { ChipGroup } from '@/components/chip-group';
+import { Icon } from '@/components/icon';
 import { PillButton } from '@/components/pill-button';
 import { SectionHeader } from '@/components/section-header';
 import { Stepper } from '@/components/stepper';
 import { TopBar } from '@/components/top-bar';
 import { MAX_INTERVAL, type Frequency } from '@/domain/calculations';
 import type { Category } from '@/domain/models';
-import { fonts, screenPadding, spacing, useTheme } from '@/theme';
+import { fonts, radii, screenPadding, spacing, useTheme } from '@/theme';
 
 import { TITLE_MAX_LENGTH } from './look';
 
@@ -117,7 +119,7 @@ interface TitleInputProps {
   maxLength?: number;
 }
 
-/** The big serif name field at the top of a form. */
+/** The big name field at the top of a form, in the titles font. */
 export function TitleInput({ value, onChange, placeholder, autoFocus, error, maxLength = TITLE_MAX_LENGTH }: TitleInputProps) {
   const { colors } = useTheme();
   return (
@@ -139,15 +141,20 @@ export function TitleInput({ value, onChange, placeholder, autoFocus, error, max
   );
 }
 
-interface CategoryPickerProps {
+interface CategoryFieldProps {
   categories: readonly Category[];
   value: string | null;
   onChange: (categoryId: string | null) => void;
 }
 
-/** The category chips, and a way to make a new one, which is then picked. */
-export function CategoryPicker({ categories, value, onChange }: CategoryPickerProps) {
+/**
+ * 'Category · Travel ›': one row that opens the category chips in a sheet,
+ * with a way to make a new one, which is then picked.
+ */
+export function CategoryField({ categories, value, onChange }: CategoryFieldProps) {
   const router = useRouter();
+  const { colors } = useTheme();
+  const [open, setOpen] = useState(false);
   // The categories there were when "New category" was tapped; one that appears after is the new one.
   const known = useRef<ReadonlySet<string> | null>(null);
   const select = useEffectEvent((id: string) => onChange(id));
@@ -162,26 +169,77 @@ export function CategoryPicker({ categories, value, onChange }: CategoryPickerPr
     }
   }, [categories]);
 
+  const current = categories.find((category) => category.id === value);
   return (
     <>
-      <ChipGroup
-        accessibilityLabel="Category"
-        options={[
-          { value: NO_CATEGORY, label: 'None' },
-          ...categories.map((category) => ({ value: category.id, label: category.name, icon: category.icon })),
-        ]}
-        value={value ?? NO_CATEGORY}
-        onChange={(id) => onChange(id === NO_CATEGORY ? null : id)}
-      />
-      <PillButton
-        icon="add"
-        label="New category"
-        onPress={() => {
-          known.current = new Set(categories.map((category) => category.id));
-          router.push('/category/new');
-        }}
-      />
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`Category, ${current?.name ?? 'none'}`}
+        accessibilityHint="Opens the list of categories"
+        android_ripple={{ color: colors.ripple }}
+        onPress={() => setOpen(true)}
+        style={styles.fieldRow}
+      >
+        <Icon name={current?.icon ?? 'sell'} color={colors.textSecondary} size={22} />
+        <AppText variant="title" style={styles.flex}>
+          Category
+        </AppText>
+        <AppText tone="secondary" numberOfLines={1} style={styles.fieldValue}>
+          {current?.name ?? 'None'}
+        </AppText>
+        <Icon name="chevron_right" color={colors.textTertiary} size={22} />
+      </Pressable>
+      <BottomSheet visible={open} onClose={() => setOpen(false)} contentStyle={styles.sheet}>
+        <AppText variant="heading" accessibilityRole="header">
+          Category
+        </AppText>
+        <ChipGroup
+          accessibilityLabel="Category"
+          options={[
+            { value: NO_CATEGORY, label: 'None' },
+            ...categories.map((category) => ({ value: category.id, label: category.name, icon: category.icon })),
+          ]}
+          value={value ?? NO_CATEGORY}
+          onChange={(id) => {
+            onChange(id === NO_CATEGORY ? null : id);
+            setOpen(false);
+          }}
+        />
+        <PillButton
+          icon="add"
+          label="New category"
+          onPress={() => {
+            known.current = new Set(categories.map((category) => category.id));
+            setOpen(false);
+            router.push('/category/new');
+          }}
+        />
+      </BottomSheet>
     </>
+  );
+}
+
+/** How wide the form's preview page is: a page on Home's two-column grid. */
+export function usePreviewWidth() {
+  const { width } = useWindowDimensions();
+  return Math.floor((width - 2 * screenPadding - spacing.md) / 2);
+}
+
+/**
+ * The top of a create or edit form: the page as it will look on Home, updating
+ * as the fields change, and the way to change its icon, colour and photo.
+ */
+export function FormPreview({ children, lookLabel, onChangeLook }: { children: ReactNode; lookLabel: string; onChangeLook: () => void }) {
+  return (
+    <View style={styles.preview}>
+      <View style={styles.previewPage}>{children}</View>
+      <View style={styles.previewSide}>
+        <AppText variant="caption" tone="secondary">
+          On Home, it will look like this.
+        </AppText>
+        <PillButton icon="palette" label={lookLabel} onPress={onChangeLook} />
+      </View>
+    </View>
   );
 }
 
@@ -260,11 +318,45 @@ const styles = StyleSheet.create({
   section: {
     gap: spacing.md,
   },
+  fieldRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    minHeight: 48,
+    marginHorizontal: -spacing.lg,
+    paddingHorizontal: spacing.lg,
+    borderRadius: radii.row,
+    overflow: 'hidden',
+  },
+  fieldValue: {
+    flexShrink: 1,
+    maxWidth: '45%',
+  },
+  flex: {
+    flex: 1,
+  },
+  sheet: {
+    paddingHorizontal: screenPadding,
+    gap: spacing.lg,
+  },
+  preview: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.lg,
+  },
+  previewPage: {
+    flexShrink: 0,
+  },
+  previewSide: {
+    flex: 1,
+    gap: spacing.md,
+    alignItems: 'flex-start',
+  },
   divider: {
     height: StyleSheet.hairlineWidth,
   },
   titleInput: {
-    fontFamily: fonts.display,
+    fontFamily: fonts.titles,
     fontSize: 28,
     lineHeight: 36,
     paddingVertical: spacing.sm,

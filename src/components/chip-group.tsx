@@ -23,9 +23,9 @@ interface ChipGroupProps<T extends string> {
   scroll?: boolean;
 }
 
-/** Pick one: pills that wrap (or scroll), the chosen one filled with ink. */
+/** Pick one: pills that wrap (or scroll), the chosen one filled with the accent. */
 export function ChipGroup<T extends string>({ options, value, onChange, accessibilityLabel, scroll }: ChipGroupProps<T>) {
-  const { colors } = useTheme();
+  const { colors, accent } = useTheme();
   const chips = options.map((option) => {
     const selected = option.value === value;
     return (
@@ -36,15 +36,15 @@ export function ChipGroup<T extends string>({ options, value, onChange, accessib
         accessibilityLabel={option.label}
         android_ripple={{ color: colors.ripple }}
         onPress={() => onChange(option.value)}
-        style={[styles.chip, { backgroundColor: selected ? colors.inverse : colors.surfaceMuted }]}
+        style={[styles.chip, { backgroundColor: selected ? accent.strong : colors.surfaceMuted }]}
       >
         {option.swatch ? (
           <View
-            style={[styles.swatch, { backgroundColor: option.swatch, borderColor: selected ? colors.onInverse : 'transparent' }]}
+            style={[styles.swatch, { backgroundColor: option.swatch, borderColor: selected ? accent.onStrong : 'transparent' }]}
           />
         ) : null}
-        {option.icon ? <Icon name={option.icon} color={selected ? colors.onInverse : colors.textSecondary} size={18} /> : null}
-        <AppText variant="label" tone={selected ? 'inverse' : 'default'}>
+        {option.icon ? <Icon name={option.icon} color={selected ? accent.onStrong : colors.textSecondary} size={18} /> : null}
+        <AppText variant="label" tone={selected ? 'onAccent' : 'default'}>
           {option.label}
         </AppText>
       </Pressable>
@@ -78,9 +78,9 @@ interface ToggleChipGroupProps<T extends string | number> {
   accessibilityLabel: string;
 }
 
-/** Pick any number: pills that wrap, each chosen one filled with ink and ticked. */
+/** Pick any number: pills that wrap, each chosen one filled with the accent and ticked. */
 export function ToggleChipGroup<T extends string | number>({ options, values, onChange, accessibilityLabel }: ToggleChipGroupProps<T>) {
-  const { colors } = useTheme();
+  const { colors, accent } = useTheme();
   return (
     <View accessibilityLabel={accessibilityLabel} style={styles.group}>
       {options.map((option) => {
@@ -93,10 +93,10 @@ export function ToggleChipGroup<T extends string | number>({ options, values, on
             accessibilityLabel={option.label}
             android_ripple={{ color: colors.ripple }}
             onPress={() => onChange(selected ? values.filter((value) => value !== option.value) : [...values, option.value])}
-            style={[styles.chip, { backgroundColor: selected ? colors.inverse : colors.surfaceMuted }]}
+            style={[styles.chip, { backgroundColor: selected ? accent.strong : colors.surfaceMuted }]}
           >
-            {selected ? <Icon name="check" color={colors.onInverse} size={18} /> : null}
-            <AppText variant="label" tone={selected ? 'inverse' : 'default'}>
+            {selected ? <Icon name="check" color={accent.onStrong} size={18} /> : null}
+            <AppText variant="label" tone={selected ? 'onAccent' : 'default'}>
               {option.label}
             </AppText>
           </Pressable>

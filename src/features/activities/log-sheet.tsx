@@ -1,12 +1,13 @@
 import { useSQLiteContext } from 'expo-sqlite';
 import { useState } from 'react';
-import { AccessibilityInfo, Alert, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { AccessibilityInfo, Alert, Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import { AppText } from '@/components/app-text';
 import { BottomSheet } from '@/components/bottom-sheet';
 import { Button } from '@/components/button';
-import { DateField } from '@/components/date-field';
-import { daysBetween, type CivilDate } from '@/domain/calculations';
+import { ChipGroup } from '@/components/chip-group';
+import { DateField, pickDate } from '@/components/date-field';
+import { addDays, daysBetween, type CivilDate } from '@/domain/calculations';
 import type { Activity, ActivityOccurrence } from '@/domain/models';
 import { FieldError } from '@/features/common/form-parts';
 import { useToday } from '@/hooks/use-today';
@@ -20,10 +21,21 @@ import { LOG_NOTE_MAX_LENGTH, validateLog } from './activity-draft';
 type LogTarget = {
   activity: Pick<Activity, 'id' | 'title'>;
   /** The log being edited; absent for a new one. */
-  occurrence?: ActivityOccurrence;
-  /** 'log': the Log button (today). 'past': adding an earlier one from History. */
-  mode: 'log' | 'past' | 'edit';
+  occurrence?: Pick<ActivityOccurrence, 'id' | 'occurrenceDate' | 'note'>;
+  /**
+   * 'log': Log it (today). 'past': adding an earlier one from History. 'edit':
+   * changing a log. 'note': a note for a log just made with one tap on Home.
+   */
+  mode: 'log' | 'past' | 'edit' | 'note';
 };
+
+type DayChoice = 'today' | 'yesterday' | 'pick';
+
+const DAY_CHOICES: readonly { value: DayChoice; label: string }[] = [
+  { value: 'today', label: 'Today' },
+  { value: 'yesterday', label: 'Yesterday' },
+  { value: 'pick', label: 'Pick a date' },
+];
 
 function reportError(what: string) {
   return (error: unknown) => {
@@ -58,6 +70,9 @@ export function useLogSheet() {
     /** Add an earlier log from History. */
     addPast: (activity: Pick<Activity, 'id' | 'title'>) => open({ activity, mode: 'past' }),
     edit: (activity: Pick<Activity, 'id' | 'title'>, occurrence: ActivityOccurrence) => open({ activity, occurrence, mode: 'edit' }),
+    /** A note for a log just made, from the snackbar's Add note. */
+    addNote: (activity: Pick<Activity, 'id' | 'title'>, occurrence: Pick<ActivityOccurrence, 'id' | 'occurrenceDate' | 'note'>) =>
+      open({ activity, occurrence, mode: 'note' }),
     sheet,
   };
 }
@@ -68,6 +83,19 @@ function LogForm({ target, onDone }: { target: LogTarget; onDone: () => void }) 
   const { colors } = useTheme();
   const { activity, occurrence, mode } = target;
   const [date, setDate] = useState<CivilDate>(occurrence?.occurrenceDate ?? today);
+  const yesterday = addDays(today, -1);
+  // Any other day than today or yesterday shows the date field.
+  const [picking, setPicking] = useState(date !== today && date !== yesterday);
+  const dayChoice: DayChoice = picking ? 'pick' : date === yesterday ? 'yesterday' : 'today';
+  const chooseDay = (choice: DayChoice) => {
+    if (choice === 'pick') {
+      setPicking(true);
+      pickDate(date, 'When', setDate);
+      return;
+    }
+    setPicking(false);
+    setDate(choice === 'today' ? today : yesterday);
+  };
   const [note, setNote] = useState(occurrence?.note ?? '');
   const [attempted, setAttempted] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -75,7 +103,8 @@ function LogForm({ target, onDone }: { target: LogTarget; onDone: () => void }) 
   const input = { occurrenceDate: date, note };
   const errors = validateLog(input, today);
   const shown = attempted ? errors : {};
-  const title = mode === 'edit' ? 'Edit log' : mode === 'past' ? 'Add a log' : `Log ${activity.title}`;
+  const title =
+    mode === 'edit' ? 'Edit log' : mode === 'past' ? 'Add a log' : mode === 'note' ? 'Add a note' : `Log ${activity.title}`;
 
   const save = async () => {
     setAttempted(true);
@@ -114,13 +143,23 @@ function LogForm({ target, onDone }: { target: LogTarget; onDone: () => void }) 
       <AppText variant="heading" accessibilityRole="header" numberOfLines={2}>
         {title}
       </AppText>
-      <DateField
-        label="When"
-        value={date}
-        onChange={setDate}
-        helper={capitalise(formatRelative(-daysBetween(date, today)))}
-        error={shown.date}
-      />
+      <View style={styles.when}>
+        <AppText variant="caption" tone="secondary">
+          When
+        </AppText>
+        <ChipGroup options={DAY_CHOICES} value={dayChoice} onChange={chooseDay} accessibilityLabel="When" />
+        {picking ? (
+          <DateField
+            label="When"
+            value={date}
+            onChange={setDate}
+            helper={capitalise(formatRelative(-daysBetween(date, today)))}
+            error={shown.date}
+          />
+        ) : (
+          <FieldError message={shown.date} />
+        )}
+      </View>
       <View style={styles.noteField}>
         <AppText variant="caption" tone="secondary">
           Note · Optional
@@ -131,6 +170,8 @@ function LogForm({ target, onDone }: { target: LogTarget; onDone: () => void }) 
           placeholder="Anything worth remembering"
           placeholderTextColor={colors.textSecondary}
           maxLength={LOG_NOTE_MAX_LENGTH}
+          // Straight to the keyboard when the note is why the sheet opened.
+          autoFocus={mode === 'note' && Platform.OS !== 'web'}
           multiline
           accessibilityLabel="Note"
           style={[styles.note, { color: colors.text, backgroundColor: colors.surfaceMuted }]}
@@ -142,7 +183,7 @@ function LogForm({ target, onDone }: { target: LogTarget; onDone: () => void }) 
           <Button label="Cancel" variant="secondary" onPress={onDone} />
         </View>
         <View style={styles.flex}>
-          <Button label={mode === 'edit' ? 'Save' : 'Save log'} icon="check" onPress={save} busy={saving} />
+          <Button label={mode === 'edit' || mode === 'note' ? 'Save' : 'Save log'} icon="check" onPress={save} busy={saving} />
         </View>
       </View>
       {mode === 'edit' ? (
@@ -163,6 +204,9 @@ const styles = StyleSheet.create({
   },
   form: {
     gap: spacing.lg,
+  },
+  when: {
+    gap: spacing.sm,
   },
   noteField: {
     gap: spacing.sm,

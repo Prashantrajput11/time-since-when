@@ -4,6 +4,7 @@ import { Alert, Share } from 'react-native';
 import type { DayEvent } from '@/domain/models';
 import { TITLE_MAX_LENGTH } from '@/features/common/look';
 import { formatLongDateWithYear } from '@/lib/format-date';
+import { haptics } from '@/lib/haptics';
 import { createEvent, deleteEvent, setEventArchived, setEventFavourite, toEventInput } from '@/services/database';
 
 import { deleteCoverImage, storeCoverImage } from './cover-images';
@@ -22,6 +23,7 @@ export function useEventActions() {
 
   return {
     toggleFavourite(event: DayEvent) {
+      haptics.tap();
       setEventFavourite(db, event.id, !event.isFavourite).catch(reportError('Could not update favourites'));
     },
 

@@ -1,27 +1,14 @@
 import { Image } from 'expo-image';
-import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { AppText } from '@/components/app-text';
+import { BottomSheet } from '@/components/bottom-sheet';
 import { Button } from '@/components/button';
-import { Card } from '@/components/card';
 import { Icon } from '@/components/icon';
-import { IconBadge } from '@/components/icon-badge';
 import { PALETTE_KEYS, type IconName, type PaletteKey } from '@/domain/models';
-import { radii, spacing, useTheme } from '@/theme';
+import { radii, screenPadding, spacing, useTheme } from '@/theme';
 
-/** Icons offered when creating or editing an item. */
-export const ICON_CHOICES: readonly IconName[] = [
-  'hourglass_top', 'history', 'cake', 'favorite', 'celebration', 'flight',
-  'beach_access', 'home', 'work', 'school', 'fitness_center', 'directions_run',
-  'hiking', 'pets', 'child_care', 'family_restroom', 'local_florist', 'spa',
-  'restaurant', 'local_cafe', 'music_note', 'menu_book', 'sports_esports', 'savings',
-  'directions_car', 'train', 'park', 'star', 'diamond', 'rocket_launch',
-  'emoji_events', 'medical_services', 'palette', 'photo_camera', 'event', 'person',
-  'restart_alt', 'content_cut', 'water_drop', 'build', 'cleaning_services', 'self_improvement',
-  'pill', 'vaccines', 'stethoscope', 'dentistry', 'visibility', 'bed',
-  'receipt_long', 'credit_card', 'bolt', 'shield', 'event_repeat', 'id_card',
-];
+import { ICON_CHOICES } from './look';
 
 const COLOUR_NAMES: Record<PaletteKey, string> = {
   coral: 'Coral',
@@ -111,7 +98,9 @@ export function CoverPicker({ uri, onPick, onRemove }: CoverPickerProps) {
   );
 }
 
-interface LookSectionProps {
+interface LookSheetProps {
+  visible: boolean;
+  onClose: () => void;
   icon: IconName;
   colour: PaletteKey;
   onIconChange: (icon: IconName) => void;
@@ -120,76 +109,46 @@ interface LookSectionProps {
   cover?: CoverPickerProps;
 }
 
-/** "Icon, colour and photo": collapsed until opened, since every part is optional. */
-export function LookSection({ icon, colour, onIconChange, onColourChange, cover }: LookSectionProps) {
-  const { colors, palette } = useTheme();
-  const [open, setOpen] = useState(false);
-  const title = cover ? 'Icon, colour and photo' : 'Icon and colour';
-  const swatch = palette[colour];
+/** Icon, colour and photo, in a sheet the form's preview opens. Every part is optional. */
+export function LookSheet({ visible, onClose, icon, colour, onIconChange, onColourChange, cover }: LookSheetProps) {
+  const { height } = useWindowDimensions();
   return (
-    <Card>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityState={{ expanded: open }}
-        accessibilityLabel={title}
-        onPress={() => setOpen((value) => !value)}
-        style={styles.header}
-      >
-        {cover?.uri ? (
-          <View style={[styles.preview, { backgroundColor: swatch.tint }]}>
-            <Icon name="image" color={swatch.ink} size={22} />
-          </View>
-        ) : (
-          <IconBadge icon={icon} colour={colour} />
-        )}
-        <View style={styles.flex}>
-          <AppText variant="title">{title}</AppText>
-          <AppText variant="caption" tone="secondary">
-            Optional
-          </AppText>
-        </View>
-        <Icon name={open ? 'expand_less' : 'expand_more'} color={colors.textSecondary} />
-      </Pressable>
-      {open ? (
-        <View style={styles.body}>
-          <AppText variant="kicker" tone="secondary">
-            Icon
-          </AppText>
-          <IconPicker value={icon} colour={colour} onChange={onIconChange} />
-          <AppText variant="kicker" tone="secondary">
-            Colour
-          </AppText>
-          <ColourPicker value={colour} onChange={onColourChange} />
-          {cover ? (
-            <>
-              <AppText variant="kicker" tone="secondary">
-                Cover photo
-              </AppText>
-              <CoverPicker {...cover} />
-            </>
-          ) : null}
-        </View>
-      ) : null}
-    </Card>
+    <BottomSheet visible={visible} onClose={onClose} contentStyle={styles.sheet}>
+      <AppText variant="heading" accessibilityRole="header">
+        {cover ? 'Icon, colour and photo' : 'Icon and colour'}
+      </AppText>
+      <ScrollView style={{ maxHeight: height * 0.6 }} contentContainerStyle={styles.body}>
+        <AppText variant="bodyStrong">Colour</AppText>
+        <ColourPicker value={colour} onChange={onColourChange} />
+        <AppText variant="bodyStrong">Icon</AppText>
+        <IconPicker value={icon} colour={colour} onChange={onIconChange} />
+        {cover ? (
+          <>
+            <AppText variant="bodyStrong">Cover photo</AppText>
+            <CoverPicker
+              {...cover}
+              onPick={() => {
+                // The photo picker opens over the app, so the sheet steps aside first.
+                onClose();
+                cover.onPick();
+              }}
+            />
+          </>
+        ) : null}
+      </ScrollView>
+      <Button label="Done" onPress={onClose} />
+    </BottomSheet>
   );
 }
 
 const styles = StyleSheet.create({
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
+  sheet: {
+    paddingHorizontal: screenPadding,
     gap: spacing.md,
-  },
-  preview: {
-    width: 44,
-    height: 44,
-    borderRadius: 14,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   body: {
     gap: spacing.md,
-    paddingTop: spacing.sm,
+    paddingVertical: spacing.sm,
   },
   grid: {
     flexDirection: 'row',

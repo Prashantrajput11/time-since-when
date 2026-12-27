@@ -2,6 +2,7 @@ import {
   addDays,
   countdownProgress,
   countdownState,
+  nextOccurrence,
   previousOccurrence,
   sinceState,
   today as localToday,
@@ -25,6 +26,10 @@ export interface EventView {
   typeLabel: string;
   /** 'Fri, 25 Dec' or 'Since 14 Feb 2020'. */
   dateLine: string;
+  /** On a page's coloured strip: the date without the repeat, 'Fri, 25 Dec' or 'Since 14 Feb 2020'. */
+  stripLabel: string;
+  /** 'Every year', or null when it doesn't repeat. Only countdowns say it. */
+  repeatLabel: string | null;
   /** The date the counter is about: the next occurrence for countdowns, the start for since. */
   focusDate: CivilDate;
   isUpcoming: boolean;
@@ -52,6 +57,8 @@ export function describeEvent(event: DayEvent, today: CivilDate): EventView {
       unit,
       typeLabel: 'Since',
       dateLine,
+      stripLabel: dateLine,
+      repeatLabel: null,
       focusDate: event.eventDate,
       isUpcoming: false,
       isDone: false,
@@ -60,8 +67,9 @@ export function describeEvent(event: DayEvent, today: CivilDate): EventView {
   }
 
   const state = countdownState(event.eventDate, event.recurrence, today);
-  const repeat = event.recurrence ? ` · ${describeRule(event.recurrence).toLowerCase()}` : '';
-  const dateLine = `${formatShortDate(state.target)}${repeat}`;
+  const repeatLabel = event.recurrence ? describeRule(event.recurrence) : null;
+  const stripLabel = formatShortDate(state.target);
+  const dateLine = repeatLabel ? `${stripLabel} · ${repeatLabel.toLowerCase()}` : stripLabel;
   const [value, unit] =
     state.kind === 'upcoming'
       ? [formatCount(state.daysLeft), `${dayUnit(state.daysLeft)} left`]
@@ -75,6 +83,8 @@ export function describeEvent(event: DayEvent, today: CivilDate): EventView {
     unit,
     typeLabel: 'Countdown',
     dateLine,
+    stripLabel,
+    repeatLabel,
     focusDate: state.target,
     isUpcoming: state.kind !== 'done',
     isDone: state.kind === 'done',
@@ -102,4 +112,17 @@ export function waitProgress(view: EventView, today: CivilDate): number | null {
   const progress = countdownProgress(start, view.state.target, today);
   // Nothing has passed yet on the day it was created: a 0% bar says nothing.
   return progress === 0 ? null : progress;
+}
+
+const YEARLY: RecurrenceRule = { frequency: 'yearly', interval: 1, endDate: null };
+
+/**
+ * Whether today gets a little celebration on the detail screen: a countdown's
+ * day, or for a since day its anniversary (or its own repeat, say every
+ * month) and every 100th day. The same days the calendar marks, bar day one.
+ */
+export function celebrates({ event, state }: EventView, today: CivilDate): boolean {
+  if (state.kind === 'today') return true;
+  if (state.kind !== 'elapsed' || state.days === 0) return false;
+  return state.days % 100 === 0 || nextOccurrence(event.eventDate, event.recurrence ?? YEARLY, today) === today;
 }

@@ -1,10 +1,20 @@
 import { useSQLiteContext } from 'expo-sqlite';
 import { Alert } from 'react-native';
 
+import type { CivilDate } from '@/domain/calculations';
 import type { Activity } from '@/domain/models';
 import { TITLE_MAX_LENGTH } from '@/features/common/look';
 import { formatCount } from '@/lib/format-date';
-import { createActivity, deleteActivity, setActivityArchived, setActivityFavourite, toActivityInput } from '@/services/database';
+import { haptics } from '@/lib/haptics';
+import {
+  addOccurrence,
+  createActivity,
+  deleteActivity,
+  deleteOccurrence,
+  setActivityArchived,
+  setActivityFavourite,
+  toActivityInput,
+} from '@/services/database';
 
 function reportError(what: string) {
   return (error: unknown) => {
@@ -19,7 +29,25 @@ export function useActivityActions() {
 
   return {
     toggleFavourite(activity: Activity) {
+      haptics.tap();
       setActivityFavourite(db, activity.id, !activity.isFavourite).catch(reportError('Could not update favourites'));
+    },
+
+    /** One tap from Home: a log dated today, with no note. Resolves to its id, for Undo and Add note. */
+    async logToday(activity: Pick<Activity, 'id'>, today: CivilDate): Promise<string | null> {
+      try {
+        const id = await addOccurrence(db, activity.id, { occurrenceDate: today, note: '' });
+        haptics.success();
+        return id;
+      } catch (error) {
+        reportError('Couldn’t save the log')(error);
+        return null;
+      }
+    },
+
+    /** Takes back a log just made. */
+    undoLog(occurrenceId: string) {
+      deleteOccurrence(db, occurrenceId).catch(reportError('Couldn’t undo the log'));
     },
 
     /** Archived items leave Home, search and the calendar until restored. Resolves to whether it worked. */

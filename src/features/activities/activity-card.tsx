@@ -1,11 +1,9 @@
+import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { AppText } from '@/components/app-text';
-import { IconBadge } from '@/components/icon-badge';
 import { PillButton } from '@/components/pill-button';
-import { ProgressBar } from '@/components/progress-bar';
 import type { Category } from '@/domain/models';
-import { cardStyles, ItemCard } from '@/features/common/item-card';
+import { PageCard } from '@/features/common/item-card';
 import { resolveLook } from '@/features/common/look';
 import { spacing, useTheme } from '@/theme';
 
@@ -14,83 +12,97 @@ import type { ActivityView } from './activity-view';
 interface ActivityCardProps {
   view: ActivityView;
   category?: Category;
+  /** The page's width. */
+  width: number;
   /** Leave out the handlers for a non-interactive card (e.g. examples). */
   onPress?: () => void;
+  /** One tap on Log: logs today. */
   onLog?: () => void;
+  /** A long press on Log: the sheet, for a note or another day. */
+  onLogWithDetails?: () => void;
   onToggleFavourite?: () => void;
   onMore?: () => void;
 }
 
-/** One activity on Home: days since it was last done, with a quick Log button. */
-export function ActivityCard({ view, category, onPress, onLog, onToggleFavourite, onMore }: ActivityCardProps) {
+/** How long Log shows its tick after a tap. */
+const TICK_MS = 1800;
+
+/**
+ * One activity on Home: a page with days since it was last done, and a quick
+ * Log button. The strip says when it's due; the detail screen has the bar.
+ */
+export function ActivityCard({
+  view,
+  category,
+  width,
+  onPress,
+  onLog,
+  onLogWithDetails,
+  onToggleFavourite,
+  onMore,
+}: ActivityCardProps) {
   const { colors, palette } = useTheme();
   const { activity } = view;
   const look = resolveLook(activity, 'activity', category);
   const swatch = palette[look.colour];
-  const neverDone = view.stats.daysSince === null;
+  const overdue = view.due?.kind === 'overdue';
+  const [justLogged, setJustLogged] = useState(false);
+  useEffect(() => {
+    if (!justLogged) return;
+    const timer = setTimeout(() => setJustLogged(false), TICK_MS);
+    return () => clearTimeout(timer);
+  }, [justLogged]);
+  const log = onLog
+    ? () => {
+        setJustLogged(true);
+        onLog();
+      }
+    : undefined;
 
   return (
-    <ItemCard
-      tint={swatch.tint}
-      leading={<IconBadge icon={look.icon} colour={look.colour} />}
+    <PageCard
+      colours={overdue ? { strip: colors.danger, onStrip: colors.onDanger } : swatch}
+      icon={look.icon}
+      stripLabel={view.stripLabel}
+      value={view.value}
+      unit={view.unit}
       title={activity.title}
-      caption={category ? `${view.typeLabel} · ${category.name}` : view.typeLabel}
+      caption={category?.name ?? null}
+      faded={view.stats.daysSince === null}
       accessibilityLabel={view.summary}
+      width={width}
       isFavourite={activity.isFavourite}
       onPress={onPress}
       onToggleFavourite={onToggleFavourite}
       onMore={onMore}
-      extraActions={onLog ? [{ name: 'log', label: `Log ${activity.title}`, onAction: onLog }] : undefined}
-    >
-      <View style={cardStyles.bottom}>
-        <View style={cardStyles.count}>
-          <AppText variant="counterMedium" style={{ color: neverDone ? colors.textSecondary : swatch.ink }}>
-            {view.value}
-          </AppText>
-          {view.unit ? (
-            <AppText variant="label" tone="secondary">
-              {view.unit}
-            </AppText>
-          ) : null}
-        </View>
-        {onLog ? (
-          // Screen readers get Log as an action on the card.
+      extraActions={
+        log
+          ? [
+              { name: 'log', label: `Log ${activity.title} today`, onAction: log },
+              ...(onLogWithDetails ? [{ name: 'logDetails', label: 'Log with a note or another day', onAction: onLogWithDetails }] : []),
+            ]
+          : undefined
+      }
+      footer={
+        log ? (
+          // Screen readers get Log as an action on the page.
           <View importantForAccessibility="no-hide-descendants" style={styles.log}>
-            <PillButton label="Log" icon="add" background={colors.surface} onPress={onLog} />
+            <PillButton
+              label={justLogged ? 'Logged' : 'Log'}
+              icon={justLogged ? 'check' : 'add'}
+              background={swatch.tint}
+              onPress={log}
+              onLongPress={onLogWithDetails}
+            />
           </View>
-        ) : null}
-      </View>
-      {view.targetProgress ? <ProgressBar value={view.targetProgress} color={swatch.ink} trackColor={swatch.accent} /> : null}
-      <View style={styles.meta}>
-        <AppText variant="caption" tone="secondary" numberOfLines={1} style={styles.last}>
-          {view.lastLine}
-        </AppText>
-        {view.due ? (
-          <AppText variant="caption" tone={view.due.kind === 'overdue' ? 'danger' : 'secondary'} numberOfLines={1}>
-            {view.due.text}
-          </AppText>
-        ) : view.targetText ? (
-          // Not logged yet, so nothing is due: show the target itself.
-          <AppText variant="caption" tone="secondary" numberOfLines={1}>
-            {view.targetText}
-          </AppText>
-        ) : null}
-      </View>
-    </ItemCard>
+        ) : null
+      }
+    />
   );
 }
 
 const styles = StyleSheet.create({
   log: {
-    paddingBottom: 4,
-  },
-  meta: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    gap: spacing.md,
-    marginTop: -spacing.xs,
-  },
-  last: {
-    flexShrink: 1,
+    marginTop: spacing.sm,
   },
 });

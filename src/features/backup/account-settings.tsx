@@ -1,5 +1,5 @@
 import { useSQLiteContext } from 'expo-sqlite';
-import { Alert, StyleSheet, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/app-text';
 import { Card } from '@/components/card';
@@ -9,7 +9,7 @@ import { SectionHeader } from '@/components/section-header';
 import { useToday } from '@/hooks/use-today';
 import { useBackupAccount, type BackupAccount } from '@/services/database';
 import { googleSupported } from '@/services/google';
-import { spacing, useTheme } from '@/theme';
+import { fonts, radii, spacing, useTheme } from '@/theme';
 
 import { deleteBackup, describeFailure, runBackup, signOut, useBackupStatus } from './backup-runner';
 import { formatMoment } from './backup-view';
@@ -32,14 +32,19 @@ function SignedOut() {
   const { accent } = useTheme();
   const { busy, start } = useSignIn();
   return (
-    <Card tint={accent.tint}>
-      <AppText variant="heading">Don’t lose your days</AppText>
-      <AppText tone="secondary">
-        Sign in and they’re saved by themselves. If you change phones or remove the app, sign in again and they come back.
-      </AppText>
-      <View style={styles.button}>
-        <GoogleButton busy={busy} onPress={start} />
+    <Card style={styles.card}>
+      <View style={styles.row}>
+        <View style={[styles.tile, { backgroundColor: accent.tint }]}>
+          <Icon name="cloud_off" color={accent.strong} size={22} />
+        </View>
+        <View style={styles.flex}>
+          <AppText variant="title">Don’t lose your days</AppText>
+          <AppText variant="caption" tone="secondary">
+            Sign in and they’re saved by themselves. Change phones, sign in again, and they come back.
+          </AppText>
+        </View>
       </View>
+      <GoogleButton busy={busy} onPress={start} />
       <AppText variant="caption" tone="secondary">
         They’re kept in your own Google Drive, in a folder only for Days Tracker. The app can’t see your other files.
       </AppText>
@@ -48,7 +53,7 @@ function SignedOut() {
 }
 
 function SignedIn({ account }: { account: BackupAccount }) {
-  const { colors } = useTheme();
+  const { colors, accent } = useTheme();
   const db = useSQLiteContext();
   const today = useToday();
   const { running, error } = useBackupStatus();
@@ -88,10 +93,13 @@ function SignedIn({ account }: { account: BackupAccount }) {
       ],
     );
 
+  const initial = (account.name ?? account.email).trim().charAt(0).toUpperCase() || '?';
   return (
     <Card style={styles.card}>
       <View style={styles.row} accessible accessibilityLabel={`Signed in as ${account.name ?? ''} ${account.email}`}>
-        <Icon name="account_circle" color={colors.textSecondary} size={22} />
+        <View style={[styles.avatar, { backgroundColor: accent.tint }]}>
+          <AppText style={[styles.initial, { color: accent.strong }]}>{initial}</AppText>
+        </View>
         <View style={styles.flex}>
           <AppText variant="title" numberOfLines={1}>
             {account.name ?? 'Signed in'}
@@ -101,24 +109,35 @@ function SignedIn({ account }: { account: BackupAccount }) {
           </AppText>
         </View>
       </View>
-      <View style={[styles.divider, { backgroundColor: colors.border }]} />
-      <View style={styles.row}>
-        <Icon name={state.icon} color={colors.textSecondary} size={22} />
+      <View style={[styles.status, { backgroundColor: colors.surfaceMuted }]}>
+        <Icon name={state.icon} color={state.tone === 'danger' ? colors.danger : colors.textSecondary} size={20} />
         <View style={styles.flex} accessible accessibilityLiveRegion="polite">
-          <AppText variant="title">{state.title}</AppText>
+          <AppText variant="label">{state.title}</AppText>
           <AppText variant="caption" tone={state.tone}>
             {state.detail}
           </AppText>
         </View>
-        {running || account.needsSignIn ? null : <PillButton label="Save now" onPress={() => void runBackup(db, { force: true })} />}
+        {running || account.needsSignIn ? null : (
+          <PillButton label="Save now" background={colors.surface} onPress={() => void runBackup(db, { force: true })} />
+        )}
       </View>
       {account.needsSignIn ? <GoogleButton busy={busy} onPress={start} /> : null}
-      <View style={[styles.divider, { backgroundColor: colors.border }]} />
       <View style={styles.actions}>
-        <PillButton label="Sign out" onPress={confirmSignOut} />
-        <PillButton label="Delete my backup" onPress={confirmDelete} />
+        <TextButton label="Sign out" onPress={confirmSignOut} />
+        <TextButton label="Delete my backup" danger onPress={confirmDelete} />
       </View>
     </Card>
+  );
+}
+
+function TextButton({ label, danger, onPress }: { label: string; danger?: boolean; onPress: () => void }) {
+  const { colors } = useTheme();
+  return (
+    <Pressable accessibilityRole="button" android_ripple={{ color: colors.ripple }} hitSlop={6} onPress={onPress} style={styles.textButton}>
+      <AppText variant="label" tone={danger ? 'danger' : 'accent'}>
+        {label}
+      </AppText>
+    </Pressable>
   );
 }
 
@@ -126,11 +145,43 @@ const styles = StyleSheet.create({
   section: {
     gap: spacing.md,
   },
-  button: {
-    marginVertical: spacing.sm,
-  },
   card: {
     gap: spacing.lg,
+  },
+  tile: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  avatar: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  initial: {
+    fontFamily: fonts.titles,
+    fontSize: 22,
+    lineHeight: 26,
+  },
+  status: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    paddingVertical: spacing.md,
+    paddingLeft: spacing.md,
+    paddingRight: spacing.sm,
+    borderRadius: radii.row,
+  },
+  textButton: {
+    minHeight: 44,
+    justifyContent: 'center',
+    paddingHorizontal: spacing.sm,
+    borderRadius: radii.button,
+    overflow: 'hidden',
   },
   row: {
     flexDirection: 'row',
@@ -142,12 +193,11 @@ const styles = StyleSheet.create({
     flex: 1,
     gap: 2,
   },
-  divider: {
-    height: StyleSheet.hairlineWidth,
-  },
   actions: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: spacing.sm,
+    gap: spacing.md,
+    marginLeft: -spacing.sm,
+    marginVertical: -spacing.sm,
   },
 });

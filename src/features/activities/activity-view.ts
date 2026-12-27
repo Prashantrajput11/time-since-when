@@ -26,6 +26,8 @@ export interface ActivityView {
   targetText: string | null;
   /** Null without a target or before the first log. */
   due: DueStatus | null;
+  /** On a page's coloured strip: when it's due, else the target, else when it was last done. */
+  stripLabel: string;
   /** How much of the target gap has passed, 0 to 1. Null when there's no due date. */
   targetProgress: number | null;
   /** For screen readers: 'Haircut, 12 days since, last done 29 Nov 2026, due in 2 days'. */
@@ -60,6 +62,7 @@ export function describeActivity(activity: Activity, logs: LogSummary, today: Ci
   }
 
   const lastLine = stats.lastDate ? `Last done ${formatFullDate(stats.lastDate)}` : 'Waiting for the first log';
+  const stripLabel = due?.text ?? targetText ?? (stats.lastDate ? `Last ${formatFullDate(stats.lastDate)}` : 'Not logged yet');
   const targetGap = stats.lastDate && stats.nextDue ? daysBetween(stats.lastDate, stats.nextDue) : 0;
   const targetProgress =
     stats.daysSince !== null && targetGap > 0 ? Math.min(1, Math.max(0, stats.daysSince / targetGap)) : null;
@@ -77,6 +80,7 @@ export function describeActivity(activity: Activity, logs: LogSummary, today: Ci
     lastLine,
     targetText,
     due,
+    stripLabel,
     targetProgress,
     summary: summaryParts.join(', '),
   };

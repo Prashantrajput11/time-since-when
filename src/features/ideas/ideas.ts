@@ -1,3 +1,5 @@
+import type { Href } from 'expo-router';
+
 import { addDays, addYears, formatDate, parseDate, shiftMonth, type CivilDate, type TargetInterval } from '@/domain/calculations';
 import type { EventType, IconName, PaletteKey } from '@/domain/models';
 import { emptyActivityDraft, type ActivityDraft } from '@/features/activities/activity-draft';
@@ -90,7 +92,26 @@ export const findEventIdea = (id?: string): EventIdea | undefined =>
 export const findActivityIdea = (id?: string): ActivityIdea | undefined =>
   ALL_IDEAS.find((idea): idea is ActivityIdea => idea.id === id && idea.kind === 'activity');
 
+/** The six on the first Home, before anything is added: one of each common kind of day. */
+const QUICK_START_IDS = ['birthday', 'trip', 'rent', 'anniversary', 'haircut', 'pet-vaccination'] as const;
+
+export const QUICK_STARTS: readonly Idea[] = QUICK_START_IDS.map((id) => {
+  const idea = ALL_IDEAS.find((candidate) => candidate.id === id);
+  if (!idea) throw new Error(`No idea called ${id}`);
+  return idea;
+});
+
+/** The form an idea opens, filled in. */
+export function ideaRoute(idea: Idea): Href {
+  return idea.kind === 'activity'
+    ? { pathname: '/activity/new', params: { idea: idea.id } }
+    : { pathname: '/event/new', params: { type: idea.kind, idea: idea.id } };
+}
+
 const KIND_LABELS: Record<Idea['kind'], string> = { countdown: 'Countdown', since: 'Since', activity: 'Activity' };
+
+/** 'Countdown', 'Since', 'Activity'. */
+export const ideaKindLabel = (idea: Idea) => KIND_LABELS[idea.kind];
 
 /** 'Countdown, every month'. */
 export function describeIdea(idea: Idea): string {

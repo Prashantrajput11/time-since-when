@@ -10,7 +10,8 @@ const LOOK = {
 };
 
 /** 'Continue with Google'. */
-export function GoogleButton({ busy, onPress }: { busy: boolean; onPress: () => void }) {
+/** `compact`: Google's smaller size, for a row that's only a reminder. Same logo, colours and words. */
+export function GoogleButton({ busy, onPress, compact }: { busy: boolean; onPress: () => void; compact?: boolean }) {
   const { scheme, colors } = useTheme();
   const look = LOOK[scheme];
   return (
@@ -21,14 +22,14 @@ export function GoogleButton({ busy, onPress }: { busy: boolean; onPress: () => 
       android_ripple={{ color: colors.ripple }}
       disabled={busy}
       onPress={onPress}
-      style={[styles.button, { backgroundColor: look.fill, borderColor: look.stroke }]}
+      style={[styles.button, compact && styles.compact, { backgroundColor: look.fill, borderColor: look.stroke }]}
     >
       {busy ? (
         <ActivityIndicator color={look.text} />
       ) : (
         <>
-          <Image source={require('@/assets/images/google-g.svg')} style={styles.logo} accessible={false} />
-          <Text style={[styles.label, { color: look.text }]}>Continue with Google</Text>
+          <Image source={require('@/assets/images/google-g.svg')} style={compact ? styles.logoCompact : styles.logo} accessible={false} />
+          <Text style={[styles.label, compact && styles.labelCompact, { color: look.text }]}>Continue with Google</Text>
         </>
       )}
     </Pressable>
@@ -47,14 +48,27 @@ const styles = StyleSheet.create({
     borderRadius: 24,
     overflow: 'hidden',
   },
+  compact: {
+    minHeight: 40,
+    gap: 8,
+    paddingHorizontal: 10,
+    borderRadius: 20,
+  },
   logo: {
     width: 20,
     height: 20,
+  },
+  logoCompact: {
+    width: 18,
+    height: 18,
   },
   label: {
     fontFamily: Platform.select({ android: 'sans-serif-medium' }),
     fontWeight: '500',
     fontSize: 15,
     lineHeight: 20,
+  },
+  labelCompact: {
+    fontSize: 14,
   },
 });

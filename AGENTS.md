@@ -15,6 +15,7 @@ Android-first personal day counter: countdowns, "since" counters, activity track
 - **What to build:** [docs/PRD.md](docs/PRD.md). **Where we differ from it, and why:** [docs/DECISIONS.md](docs/DECISIONS.md). A decision there wins over the PRD; record new ones there.
 - **Node:** use the version in `.nvmrc` (24). SDK 58's Metro needs Node 22.13 or later.
 - **Tests:** `npx jest`. Run it with lint and typecheck before declaring a task done.
+- **Motion:** Reanimated. Read and write shared values with `.get()` and `.set()` (the React Compiler lint rejects `.value =`), and respect `useReducedMotion()`. Jest can't load Reanimated, so keep pure logic in files that don't import it, directly or through a component.
 
 ### Layout
 
@@ -22,13 +23,13 @@ Android-first personal day counter: countdowns, "since" counters, activity track
 - `src/domain/calculations/`: every date and counter rule, as pure functions on `YYYY-MM-DD` strings. Never compute day counts anywhere else, and never with `Date` timestamps. Tests in `__tests__/`. The one exception is the home-screen widgets, which count in Kotlin so they work without the app (`modules/days-widgets/.../WidgetModel.kt`); keep the two in step.
 - `src/domain/models.ts`: the app's data types.
 - `src/services/database/`: SQLite setup, migrations (`PRAGMA user_version`; add a new migration, never edit one that has shipped), data access and live hooks. `testing/node-sqlite.ts` runs tests against real SQLite.
-- `src/theme/`: colour tokens (light and dark), the five accents, item palette, spacing, radii, fonts, type scale and `useTheme()`. Use tokens, not literal colours.
-- `src/components/`: shared UI: `AppText` and `Em` (italic highlight), `Screen`/`ScreenHeader`, `TopBar`, `Card`, `Button`, `IconButton`, `PillButton`, `ChipGroup`, `ToggleRow`, `Stepper`, `DateField`, `TimeField`, `ToggleChipGroup` (pick several), `BottomSheet`, `ActionSheet`, `Fab`, `StatTiles`, `ProgressBar`, `IconBadge`, `Icon`, `SectionHeader`, and `useSnackbar` (a message with Undo).
-- `src/features/common/`: parts countdowns and activities share: default looks (`look.ts`), form parts, the look pickers, the card shell (`item-card.tsx`), the compact row for lists (`item-row.tsx`) and detail-screen parts (including the archived banner).
+- `src/theme/`: colour tokens (light and dark, with the photo fade), the five accents, item palette (with each colour's page strip), spacing, radii, fonts, type scale and `useTheme()`. Use tokens, not literal colours.
+- `src/components/`: shared UI: `AppText` and `Em` (accent highlight), `Screen`/`ScreenHeader`, `TopBar` (turns solid with its title once `scrolled`), `Card`, `Button`, `IconButton`, `PillButton`, `PressableScale` (shrinks a little while pressed), `ChipGroup`, `SegmentedControl` (two or three choices in a track), `ToggleRow`, `Stepper`, `DateField`, `TimeField`, `ToggleChipGroup` (pick several), `BottomSheet` (slides up, drag down to close), `ActionSheet`, `Fab` (shrinks to + with `extended={false}`), `ProgressBar`, `IconBadge`, `Icon`, `FilledHeart` (Material Symbols has no filled heart), `CelebrationBurst` with `useCelebrateOnce`, `SectionHeader`, and `useSnackbar` (a message with up to two actions, such as Undo and Add note).
+- `src/features/common/`: parts countdowns and activities share: default looks and the icon choices (`look.ts`), form parts (including `CategoryField` and the live `FormPreview`), the look pickers and `LookSheet`, the calendar-page shell (`item-card.tsx`: page, strip, rings, photo fade, screen-reader actions), fitting long numbers to a page (`counter-fit.ts`), count-up and rolling numbers (`counter-motion.ts`: `CountUpContext`, `useRollingCount`), the compact row for lists (`item-row.tsx`) and detail-screen parts (`DetailPage`, `DetailCounter`, `DetailTiles`, `useScrolledPastPage`, the archived banner).
 - `src/features/events/`: countdown and since days: display rules (`event-view.ts`), form state and validation (`event-draft.ts`), cards, form, detail screen, menus and cover photos.
-- `src/features/activities/`: activities and their logs: display rules (`activity-view.ts`), form and log validation (`activity-draft.ts`), card, form, detail and History screens, the log sheet (`useLogSheet`) and menus.
-- `src/features/home/`: Home's mixed list, tabs, sort and filters (`home-list.ts`), the sort and filter sheet, the + menu, and the examples shown until the first item is added.
-- `src/features/ideas/`: the ready-made items (`ideas.ts`: what they are and how they fill in a form) and the Ideas screen.
+- `src/features/activities/`: activities and their logs: display rules (`activity-view.ts`), form and log validation (`activity-draft.ts`), card, form, detail and History screens, the log sheet (`useLogSheet`: log, add a past log, edit, or add a note) and menus. `logToday` and `undoLog` in `activity-actions.ts` are Home's one-tap log.
+- `src/features/home/`: Home's mixed list, tabs, sort, filters and Smart-order groups (`home-list.ts`), the tabs with their counts (`home-tabs.tsx`), the sort and filter sheet, the + menu, and what the empty Home shows: the quick starts (`quick-starts.tsx`) and the examples.
+- `src/features/ideas/`: the ready-made items (`ideas.ts`: what they are, how they fill in a form, `ideaRoute` and the `QUICK_STARTS` for the empty Home) and the Ideas screen.
 - `src/features/search/`: matching and ranking (`search.ts`) and the search screen.
 - `src/features/calendar/`: what each day is marked with (`calendar-entries.ts`) and the Calendar tab.
 - `src/features/categories/`: category validation (`category-draft.ts`), the Categories list and the category form.
@@ -42,7 +43,7 @@ Android-first personal day counter: countdowns, "since" counters, activity track
 - `src/services/widgets/`: the only code that talks to the widgets' native module. Does nothing on iOS and web.
 - `modules/days-widgets/`: the Android widgets themselves: Kotlin, Jetpack Glance, plus a Compose set-up screen (see its README). A local Expo module, autolinked; change it only together with `widget-snapshot.ts`.
 - Pure logic in `src/features/*` has tests in each folder's `__tests__/`.
-- `src/hooks/`, `src/lib/`: shared hooks and helpers (`useToday`, date formatting).
+- `src/hooks/`, `src/lib/`: shared hooks and helpers (`useToday`, date formatting, `haptics`: the only code that calls `expo-haptics`).
 
 ## Commands
 

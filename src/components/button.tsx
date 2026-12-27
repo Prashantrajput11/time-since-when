@@ -9,7 +9,7 @@ import { Icon } from './icon';
 interface ButtonProps {
   label: string;
   onPress: () => void;
-  /** primary: filled ink. secondary: muted fill. */
+  /** primary: filled with the accent. secondary: muted fill. */
   variant?: 'primary' | 'secondary';
   icon?: IconName;
   disabled?: boolean;
@@ -20,9 +20,9 @@ interface ButtonProps {
 }
 
 export function Button({ label, onPress, variant = 'primary', icon, disabled, busy, accessibilityLabel }: ButtonProps) {
-  const { colors } = useTheme();
+  const { colors, accent } = useTheme();
   const primary = variant === 'primary';
-  const foreground = primary ? colors.onInverse : colors.text;
+  const foreground = primary ? accent.onStrong : colors.text;
   return (
     <Pressable
       accessibilityRole="button"
@@ -33,7 +33,7 @@ export function Button({ label, onPress, variant = 'primary', icon, disabled, bu
       onPress={onPress}
       style={[
         styles.button,
-        { backgroundColor: primary ? colors.inverse : colors.surfaceMuted, opacity: disabled ? 0.45 : 1 },
+        { backgroundColor: primary ? accent.strong : colors.surfaceMuted, opacity: disabled ? 0.45 : 1 },
       ]}
     >
       {busy ? (

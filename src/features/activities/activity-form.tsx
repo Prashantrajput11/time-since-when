@@ -12,18 +12,20 @@ import { ToggleRow } from '@/components/toggle-row';
 import { daysBetween, occurrenceAt, type CivilDate } from '@/domain/calculations';
 import type { Activity, Category } from '@/domain/models';
 import {
-  CategoryPicker,
+  CategoryField,
   FormDivider,
   FormErrorNote,
+  FormPreview,
   FormScaffold,
   FormSection,
   formStyles,
   IntervalField,
   TitleInput,
   useDiscardGuard,
+  usePreviewWidth,
 } from '@/features/common/form-parts';
 import { defaultLook } from '@/features/common/look';
-import { LookSection } from '@/features/common/look-pickers';
+import { LookSheet } from '@/features/common/look-pickers';
 import { activityDraftFromIdea, type ActivityIdea } from '@/features/ideas/ideas';
 import { ReminderField } from '@/features/reminders/reminder-field';
 import { useToday } from '@/hooks/use-today';
@@ -32,15 +34,18 @@ import { capitalise } from '@/lib/text';
 import { createActivity, updateActivity, usePreference } from '@/services/database';
 import { requestNotificationPermission } from '@/services/notifications';
 
+import { ActivityCard } from './activity-card';
 import {
   draftFirstLog,
   draftFromActivity,
   draftReminderSource,
   draftToActivityInput,
   emptyActivityDraft,
+  previewActivity,
   validateActivityDraft,
   type ActivityDraft,
 } from './activity-draft';
+import { describeActivity } from './activity-view';
 
 interface ActivityFormProps {
   /** The activity being edited; absent when creating. */
@@ -68,6 +73,9 @@ export function ActivityForm({ original, idea, categories, lastDone = null }: Ac
   const [attempted, setAttempted] = useState(false);
   const [saving, setSaving] = useState(false);
   const [savedId, setSavedId] = useState<string | null>(null);
+  const [lookOpen, setLookOpen] = useState(false);
+  const [previewBasis] = useState(() => ({ id: original?.id ?? 'preview', createdAt: original?.createdAt ?? new Date().toISOString() }));
+  const previewWidth = usePreviewWidth();
 
   const errors = validateActivityDraft(draft, today);
   const shown = attempted ? errors : {};
@@ -114,6 +122,13 @@ export function ActivityForm({ original, idea, categories, lastDone = null }: Ac
       ? occurrenceAt(draft.lastDone, { frequency: draft.frequency, interval: draft.interval }, 1)
       : null;
 
+  const last = original ? lastDone : draft.lastDone;
+  const preview = describeActivity(
+    previewActivity(draft, { ...previewBasis, title: 'Your activity' }),
+    last ? { count: 1, first: last, last } : { count: 0, first: null, last: null },
+    today,
+  );
+
   return (
     <FormScaffold
       title={original ? 'Edit' : 'New activity'}
@@ -125,6 +140,15 @@ export function ActivityForm({ original, idea, categories, lastDone = null }: Ac
         </>
       }
     >
+      <FormPreview lookLabel="Icon and colour" onChangeLook={() => setLookOpen(true)}>
+        <ActivityCard
+          view={preview}
+          category={categories.find((c) => c.id === draft.categoryId)}
+          width={previewWidth}
+          onPress={() => setLookOpen(true)}
+        />
+      </FormPreview>
+
       <Card style={formStyles.nameCard}>
         <AppText variant="kicker" tone="secondary">
           Something you do again and again
@@ -200,17 +224,27 @@ export function ActivityForm({ original, idea, categories, lastDone = null }: Ac
         />
       </FormSection>
 
-      <FormSection title="Category" note="Optional">
-        <CategoryPicker
+      <FormSection title="Organise" note="Optional">
+        <CategoryField
           categories={categories}
           value={draft.categoryId}
           onChange={(categoryId) =>
             update({ categoryId, ...(lookTouched ? {} : defaultLook('activity', categories.find((c) => c.id === categoryId))) })
           }
         />
+        <FormDivider />
+        <ToggleRow
+          icon="favorite"
+          label="Favourite"
+          description="Favourites come first on Home"
+          value={draft.isFavourite}
+          onChange={(isFavourite) => update({ isFavourite })}
+        />
       </FormSection>
 
-      <LookSection
+      <LookSheet
+        visible={lookOpen}
+        onClose={() => setLookOpen(false)}
         icon={draft.icon}
         colour={draft.colour}
         onIconChange={(icon) => {
@@ -222,16 +256,6 @@ export function ActivityForm({ original, idea, categories, lastDone = null }: Ac
           update({ colour });
         }}
       />
-
-      <Card>
-        <ToggleRow
-          icon="favorite"
-          label="Favourite"
-          description="Favourites stay at the top of Home"
-          value={draft.isFavourite}
-          onChange={(isFavourite) => update({ isFavourite })}
-        />
-      </Card>
     </FormScaffold>
   );
 }

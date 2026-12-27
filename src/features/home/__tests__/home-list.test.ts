@@ -1,7 +1,7 @@
 import type { Activity, DayEvent } from '@/domain/models';
 import type { ActivityWithLogs } from '@/services/database';
 
-import { buildHomeList } from '../home-list';
+import { buildHomeList, homeSections } from '../home-list';
 
 const TODAY = '2026-12-11';
 const STAMP = new Date(2026, 10, 20, 12).toISOString();
@@ -62,7 +62,8 @@ describe('buildHomeList', () => {
     const list = buildHomeList(events, [], { filter: 'all' }, TODAY);
     expect(list.featured?.event.title).toBe('Now');
     expect(titles(list)).toEqual(['New job', 'Soon', 'Far', 'Together', 'Done']);
-    expect(list.stats).toEqual({ upcoming: 3, since: 2, activities: 0 });
+    // The finished countdown counts only in the total.
+    expect(list.stats).toEqual({ total: 6, upcoming: 3, since: 2, activities: 0 });
     expect(list.isEmpty).toBe(false);
   });
 
@@ -136,7 +137,7 @@ describe('buildHomeList', () => {
       const list = buildHomeList(items, [], { filter: 'all', categoryId: 'work' }, TODAY);
       expect(list.featured?.event.title).toBe('Apple');
       expect(titles(list)).toEqual(['Date']);
-      expect(list.stats).toEqual({ upcoming: 3, since: 1, activities: 0 });
+      expect(list.stats).toEqual({ total: 4, upcoming: 3, since: 1, activities: 0 });
     });
 
     it('shows only favourites', () => {
@@ -144,5 +145,42 @@ describe('buildHomeList', () => {
       expect(list.featured).toBeNull();
       expect(titles(list)).toEqual(['Date']);
     });
+  });
+});
+
+describe('homeSections', () => {
+  const events = [
+    event({ title: 'Done', eventDate: '2026-12-01' }),
+    event({ title: 'Soon', eventDate: '2026-12-20' }),
+    event({ title: 'Far', eventDate: '2027-03-01' }),
+    event({ title: 'Together', type: 'since', eventDate: '2020-02-14' }),
+    event({ title: 'New job', type: 'since', eventDate: '2026-09-01', isFavourite: true }),
+  ];
+  const activities = [activity({ title: 'Haircut' }, '2026-11-20')];
+  const grouped = (sort: 'smart' | 'name' | 'recent', filter: 'all' | 'upcoming' = 'all') => {
+    const list = buildHomeList(events, activities, { filter, sort }, TODAY);
+    return homeSections(list.items, sort).map((section) => [section.title, section.items.map((item) => item.title)]);
+  };
+
+  it('groups the smart order, keeping the order inside each group, favourites first', () => {
+    // 'Soon' is Next up, above the list.
+    expect(grouped('smart')).toEqual([
+      ['Coming up', ['Far']],
+      ['Activities', ['Haircut']],
+      ['Counting since', ['New job', 'Together']],
+      ['Done', ['Done']],
+    ]);
+  });
+
+  it('leaves out the title when there is only one group', () => {
+    expect(grouped('smart', 'upcoming')).toEqual([[null, ['Far']]]);
+  });
+
+  it('keeps A to Z and Newest as one list', () => {
+    expect(grouped('name')).toEqual([[null, ['New job', 'Done', 'Far', 'Haircut', 'Together']]]);
+  });
+
+  it('has no groups for an empty list', () => {
+    expect(homeSections([], 'smart')).toEqual([]);
   });
 });

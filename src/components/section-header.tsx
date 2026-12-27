@@ -4,13 +4,11 @@ import { spacing } from '@/theme';
 
 import { AppText } from './app-text';
 
-/** 'UPCOMING ········ 4' above a group of cards. */
+/** 'Coming up ········ 4' above a group of cards: sentence case, not small capitals. */
 export function SectionHeader({ title, count }: { title: string; count?: number }) {
   return (
     <View style={styles.row} accessibilityRole="header">
-      <AppText variant="kicker" tone="secondary">
-        {title}
-      </AppText>
+      <AppText variant="bodyStrong">{title}</AppText>
       {count !== undefined ? (
         <AppText variant="label" tone="secondary">
           {count}

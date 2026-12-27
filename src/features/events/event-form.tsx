@@ -6,27 +6,29 @@ import { Alert, View } from 'react-native';
 import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
-import { ChipGroup } from '@/components/chip-group';
 import { DateField, pickDate } from '@/components/date-field';
 import { IconButton } from '@/components/icon-button';
 import { PillButton } from '@/components/pill-button';
+import { SegmentedControl } from '@/components/segmented-control';
 import { ToggleRow } from '@/components/toggle-row';
 import { addYears, daysBetween, nextOccurrence } from '@/domain/calculations';
 import type { Category, DayEvent, EventType } from '@/domain/models';
 import {
-  CategoryPicker,
+  CategoryField,
   FieldError,
   FormDivider,
   FormErrorNote,
+  FormPreview,
   FormScaffold,
   FormSection,
   formStyles,
   IntervalField,
   TitleInput,
   useDiscardGuard,
+  usePreviewWidth,
 } from '@/features/common/form-parts';
 import { defaultLook } from '@/features/common/look';
-import { LookSection } from '@/features/common/look-pickers';
+import { LookSheet } from '@/features/common/look-pickers';
 import { eventDraftFromIdea, type EventIdea } from '@/features/ideas/ideas';
 import { ReminderField } from '@/features/reminders/reminder-field';
 import { useToday } from '@/hooks/use-today';
@@ -35,15 +37,18 @@ import { createEvent, updateEvent, usePreference } from '@/services/database';
 import { requestNotificationPermission } from '@/services/notifications';
 
 import { deleteCoverImage, isStoredCover, pickCoverImage, storeCoverImage } from './cover-images';
+import { EventCard } from './event-card';
 import {
   draftFromEvent,
   draftReminderSource,
   draftToInput,
   emptyDraft,
   hasErrors,
+  previewEvent,
   validateDraft,
   type EventDraft,
 } from './event-draft';
+import { describeEvent } from './event-view';
 
 const TYPE_OPTIONS = [
   { value: 'countdown', label: 'Countdown', icon: 'hourglass_top' },
@@ -75,6 +80,9 @@ export function EventForm({ original, initialType = 'countdown', idea, categorie
   const [attempted, setAttempted] = useState(false);
   const [saving, setSaving] = useState(false);
   const [savedId, setSavedId] = useState<string | null>(null);
+  const [lookOpen, setLookOpen] = useState(false);
+  const [previewBasis] = useState(() => ({ id: original?.id ?? 'preview', createdAt: original?.createdAt ?? new Date().toISOString() }));
+  const previewWidth = usePreviewWidth();
 
   const errors = validateDraft(draft, today, original?.eventDate);
   const shown = attempted ? errors : {};
@@ -145,6 +153,12 @@ export function EventForm({ original, initialType = 'countdown', idea, categorie
     return next === draft.eventDate ? relative : `Next: ${formatFullDate(next)}, ${relative}`;
   })();
   const title = original ? 'Edit' : isCountdown ? 'New countdown' : 'New since day';
+  const category = categories.find((c) => c.id === draft.categoryId);
+  const preview = describeEvent(
+    previewEvent(draft, { ...previewBasis, title: isCountdown ? 'Your countdown' : 'Your since day' }, errors),
+    today,
+  );
+  const lookLabel = draft.coverImageUri ? 'Icon, colour, photo' : 'Icon, colour and photo';
 
   return (
     <FormScaffold
@@ -161,8 +175,12 @@ export function EventForm({ original, initialType = 'countdown', idea, categorie
         </>
       }
     >
+      <FormPreview lookLabel={lookLabel} onChangeLook={() => setLookOpen(true)}>
+        <EventCard view={preview} category={category} width={previewWidth} onPress={() => setLookOpen(true)} />
+      </FormPreview>
+
       <Card style={formStyles.nameCard}>
-        <ChipGroup
+        <SegmentedControl
           accessibilityLabel="Type"
           options={TYPE_OPTIONS}
           value={draft.type}
@@ -234,15 +252,25 @@ export function EventForm({ original, initialType = 'countdown', idea, categorie
         />
       </FormSection>
 
-      <FormSection title="Category" note="Optional">
-        <CategoryPicker
+      <FormSection title="Organise" note="Optional">
+        <CategoryField
           categories={categories}
           value={draft.categoryId}
           onChange={(categoryId) => update({ categoryId, ...lookFor(draft.type, categoryId) })}
         />
+        <FormDivider />
+        <ToggleRow
+          icon="favorite"
+          label="Favourite"
+          description="Favourites come first on Home"
+          value={draft.isFavourite}
+          onChange={(isFavourite) => update({ isFavourite })}
+        />
       </FormSection>
 
-      <LookSection
+      <LookSheet
+        visible={lookOpen}
+        onClose={() => setLookOpen(false)}
         icon={draft.icon}
         colour={draft.colour}
         onIconChange={(icon) => {
@@ -255,16 +283,6 @@ export function EventForm({ original, initialType = 'countdown', idea, categorie
         }}
         cover={{ uri: draft.coverImageUri, onPick: chooseCover, onRemove: () => update({ coverImageUri: null }) }}
       />
-
-      <Card>
-        <ToggleRow
-          icon="favorite"
-          label="Favourite"
-          description="Favourites stay at the top of Home"
-          value={draft.isFavourite}
-          onChange={(isFavourite) => update({ isFavourite })}
-        />
-      </Card>
     </FormScaffold>
   );
 }
