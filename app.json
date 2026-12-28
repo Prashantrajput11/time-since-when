@@ -2,7 +2,7 @@
   "expo": {
     "name": "Days Tracker",
     "slug": "days-tracker",
-    "version": "0.2.1",
+    "version": "0.3.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "daystracker",
@@ -25,7 +25,7 @@
         "android.permission.SYSTEM_ALERT_WINDOW"
       ],
       "package": "com.prashantdev11.daystracker",
-      "versionCode": 4
+      "versionCode": 5
     },
     "plugins": [
       "expo-router",

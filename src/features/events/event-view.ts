@@ -12,7 +12,7 @@ import {
   type SinceState,
 } from '@/domain/calculations';
 import type { DayEvent } from '@/domain/models';
-import { dayUnit, formatCount, formatFullDate, formatInterval, formatShortDate } from '@/lib/format-date';
+import { dayUnit, formatCount, formatFullDate, formatInterval, formatLongDateWithYear, formatShortDate } from '@/lib/format-date';
 
 /** How one event looks today: the numbers and words every card and screen shows. */
 export interface EventView {
@@ -125,4 +125,21 @@ export function celebrates({ event, state }: EventView, today: CivilDate): boole
   if (state.kind === 'today') return true;
   if (state.kind !== 'elapsed' || state.days === 0) return false;
   return state.days % 100 === 0 || nextOccurrence(event.eventDate, event.recurrence ?? YEARLY, today) === today;
+}
+
+/** Under the big number on the detail screen and a shared card: 'Friday, 25 December 2026', 'Since Friday, 14 February 2020'. */
+export function longDateLine({ event, focusDate }: EventView): string {
+  return event.type === 'since' ? `Since ${formatLongDateWithYear(event.eventDate)}` : formatLongDateWithYear(focusDate);
+}
+
+/**
+ * What's sent with the card, or on its own when there's no image:
+ * 'Goa trip: 14 days left, Friday, 25 December 2026', 'Quit sugar: 120 days since Friday, 14 August 2026'.
+ */
+export function shareText(view: EventView): string {
+  const { event } = view;
+  const count = view.state.kind === 'today' ? 'today' : `${view.value} ${view.unit}`;
+  return event.type === 'since'
+    ? `${event.title}: ${count} since ${formatLongDateWithYear(event.eventDate)}`
+    : `${event.title}: ${count}, ${formatLongDateWithYear(view.focusDate)}`;
 }

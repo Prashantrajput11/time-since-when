@@ -30,7 +30,6 @@ import {
   formatDurationLong,
   formatDurationShort,
   formatFullDate,
-  formatLongDateWithYear,
   formatRelative,
   formatWeeks,
 } from '@/lib/format-date';
@@ -39,7 +38,8 @@ import { spacing, useTheme } from '@/theme';
 
 import { useEventActions } from './event-actions';
 import { useEventMenu } from './event-menu';
-import { celebrates, describeEvent, describeRule, waitProgress, type EventView } from './event-view';
+import { celebrates, describeEvent, describeRule, longDateLine, waitProgress, type EventView } from './event-view';
+import { useEventShare } from './share-card';
 
 export function EventDetailScreen({ id }: { id: string }) {
   const router = useRouter();
@@ -84,6 +84,7 @@ function Detail({
   const insets = useSafeAreaInsets();
   const { colors, palette, accent } = useTheme();
   const actions = useEventActions();
+  const sharing = useEventShare();
   const { event } = view;
   const look = resolveLook(event, event.type, category);
   const swatch = palette[look.colour];
@@ -108,7 +109,7 @@ function Detail({
               background={event.isFavourite ? accent.tint : undefined}
               onPress={() => actions.toggleFavourite(event)}
             />
-            <IconButton icon="share" label="Share" onPress={() => actions.share(view)} />
+            <IconButton icon="share" label="Share" onPress={() => sharing.share(event, category)} />
             <IconButton
               icon="edit"
               label="Edit"
@@ -141,7 +142,7 @@ function Detail({
                 celebrate={celebrate ? [swatch.strip, swatch.accent, accent.strong] : null}
               />
               <AppText variant="bodyStrong" tone="secondary" style={detailStyles.date}>
-                {event.type === 'since' ? `Since ${formatLongDateWithYear(event.eventDate)}` : formatLongDateWithYear(view.focusDate)}
+                {longDateLine(view)}
                 {view.isDone ? ' · Done' : ''}
               </AppText>
             </View>
@@ -164,6 +165,7 @@ function Detail({
           />
         </View>
       </ScrollView>
+      {sharing.sheet}
     </>
   );
 }

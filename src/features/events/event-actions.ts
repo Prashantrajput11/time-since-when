@@ -1,14 +1,12 @@
 import { useSQLiteContext } from 'expo-sqlite';
-import { Alert, Share } from 'react-native';
+import { Alert } from 'react-native';
 
 import type { DayEvent } from '@/domain/models';
 import { TITLE_MAX_LENGTH } from '@/features/common/look';
-import { formatLongDateWithYear } from '@/lib/format-date';
 import { haptics } from '@/lib/haptics';
 import { createEvent, deleteEvent, setEventArchived, setEventFavourite, toEventInput } from '@/services/database';
 
 import { deleteCoverImage, storeCoverImage } from './cover-images';
-import type { EventView } from './event-view';
 
 function reportError(what: string) {
   return (error: unknown) => {
@@ -73,16 +71,6 @@ export function useEventActions() {
           },
         },
       ]);
-    },
-
-    share(view: EventView) {
-      const { event } = view;
-      const count = view.state.kind === 'today' ? 'today' : `${view.value} ${view.unit}`;
-      const message =
-        event.type === 'since'
-          ? `${event.title}: ${count} since ${formatLongDateWithYear(event.eventDate)}`
-          : `${event.title}: ${count} (${formatLongDateWithYear(view.focusDate)})`;
-      Share.share({ message }).catch(() => {});
     },
   };
 }

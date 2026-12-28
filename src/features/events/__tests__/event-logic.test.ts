@@ -1,7 +1,7 @@
 import type { DayEvent } from '@/domain/models';
 
 import { draftFromEvent, draftToInput, emptyDraft, previewEvent, validateDraft, type EventDraft } from '../event-draft';
-import { celebrates, describeEvent, describeRule, waitProgress } from '../event-view';
+import { celebrates, describeEvent, describeRule, longDateLine, shareText, waitProgress } from '../event-view';
 
 const TODAY = '2026-12-11';
 
@@ -88,6 +88,24 @@ describe('describeEvent', () => {
     expect(today.value).toBe('Today');
     expect(today.stripLabel).toBe(today.dateLine);
     expect(describeEvent(event({ eventDate: '2026-12-01' }), TODAY).stripLabel).toBe(describeEvent(event({ eventDate: '2026-12-01' }), TODAY).dateLine);
+  });
+});
+
+describe('sharing', () => {
+  it('says how long is left, with the full date', () => {
+    const view = describeEvent(event({ title: 'Goa trip' }), TODAY);
+    expect(longDateLine(view)).toMatch(/2026/);
+    expect(shareText(view)).toBe(`Goa trip: 14 days left, ${longDateLine(view)}`);
+  });
+
+  it('says today on the day', () => {
+    expect(shareText(describeEvent(event({ title: 'Trip', eventDate: TODAY }), TODAY))).toMatch(/^Trip: today, /);
+  });
+
+  it('counts a since day from its start', () => {
+    const view = describeEvent(event({ title: 'Quit sugar', type: 'since', eventDate: '2026-12-01' }), TODAY);
+    expect(longDateLine(view)).toMatch(/^Since .*2026$/);
+    expect(shareText(view)).toMatch(/^Quit sugar: 10 days since .*2026$/);
   });
 });
 
