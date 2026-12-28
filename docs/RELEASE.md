@@ -2,7 +2,7 @@
 
 Play title: "Day Counter: Countdown widget". Package: `com.prashantdev11.daystracker`.
 
-Release builds are made on your own laptop with Gradle. There is no EAS build set up for this app.
+Release builds are made on your own laptop with Gradle. There is no EAS Build for this app, but fixes to the app's JavaScript can go out over the air with EAS Update (see [Over-the-air updates](#over-the-air-updates)).
 
 ## Once per laptop
 
@@ -40,8 +40,10 @@ You don't need to edit any path. [plugins/with-release-signing.js](../plugins/wi
 
    ```bash
    npx expo prebuild -p android --clean
-   cd android && ./gradlew bundleRelease
+   cd android && ./gradlew bundleRelease "-Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m" "-Dkotlin.daemon.jvm.options=-Xmx3072m,-XX:MaxMetaspaceSize=1024m"
    ```
+
+   The memory flags are needed since `expo-updates` was added: without them its Kotlin step runs out of Metaspace.
 
    The bundle is `android/app/build/outputs/bundle/release/app-release.aab`.
 4. **Check the key** before uploading. The SHA-256 must start with `70:3F:76:8D`:
@@ -52,6 +54,22 @@ You don't need to edit any path. [plugins/with-release-signing.js](../plugins/wi
 
 5. **Upload:** Play Console → Days Tracker → Test and release → Production → Create new release. Upload the `.aab`, write the release notes, then Next → Save → Publishing overview → Send changes for review.
 6. **Tidy up:** commit the version bump and push. Delete `android/`, which is generated and git-ignored, or leave it: the next `prebuild --clean` replaces it.
+
+## Over-the-air updates
+
+From version code 4, the app checks Expo's update service when it opens. A new update downloads in the background and is used the next time the app opens. Version code 3 and earlier never get updates.
+
+- **What can go over the air:** JavaScript only, such as screens, wording and logic. A new permission, a new native library, Kotlin (the widgets, Google sign-in), the icon or anything else in `app.json` that changes native code needs a Play release.
+- **Who gets it:** the runtime version is the native fingerprint. An update reaches only builds whose native code matches the code you publish from. If you changed native code, the update has a new fingerprint and no installed build takes it, so ship a Play release instead.
+- **Publish:** be on the code that's in Play plus your fix, signed in to Expo as `prashant-dev11` (`npx eas-cli@latest whoami`), then:
+
+  ```bash
+  npx eas-cli@latest update --channel production --platform android --environment production --message "What changed"
+  ```
+
+  The output shows the runtime version. It must match the build's, which you can read with `unzip -p app/build/outputs/bundle/release/app-release.aab base/assets/fingerprint` (or `assets/fingerprint` in an APK).
+- **Test first** on the `preview` channel: change `expo-channel-name` in `app.json` to `preview`, build a release APK (`./gradlew assembleRelease`, with the memory flags above), install it, publish with `--channel preview --environment preview`, then open the app twice. Change the channel back to `production` before building for Play.
+- **Undo a bad update:** `npx eas-cli@latest update:rollback` and choose the update, or publish the previous code again.
 
 ## When something goes wrong
 

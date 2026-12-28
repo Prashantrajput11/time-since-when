@@ -2,7 +2,7 @@
   "expo": {
     "name": "Days Tracker",
     "slug": "days-tracker",
-    "version": "0.1.0",
+    "version": "0.2.1",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "daystracker",
@@ -25,7 +25,7 @@
         "android.permission.SYSTEM_ALERT_WINDOW"
       ],
       "package": "com.prashantdev11.daystracker",
-      "versionCode": 2
+      "versionCode": 4
     },
     "plugins": [
       "expo-router",
@@ -55,6 +55,21 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
+    },
+    "extra": {
+      "eas": {
+        "projectId": "f4364b17-e7c8-41f1-a5a2-026f8b6622b3"
+      }
+    },
+    "owner": "prashant-dev11",
+    "updates": {
+      "url": "https://u.expo.dev/f4364b17-e7c8-41f1-a5a2-026f8b6622b3",
+      "requestHeaders": {
+        "expo-channel-name": "production"
+      }
+    },
+    "runtimeVersion": {
+      "policy": "fingerprint"
     }
   }
 }

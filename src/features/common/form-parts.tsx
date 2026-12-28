@@ -1,4 +1,4 @@
-import { useNavigation, usePreventRemove, useRouter } from 'expo-router';
+import { usePreventRemove, useRouter } from 'expo-router';
 import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react';
 import { Alert, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -76,13 +76,16 @@ export function FormPlaceholder({ onClose }: { onClose: () => void }) {
   );
 }
 
-/** Asks before leaving a form with unsaved changes. */
+/**
+ * Asks before leaving a form with unsaved changes. Discard must leave through `repeat`, which
+ * switches the guard off first: dispatching the blocked action again is blocked again, and the
+ * alert comes straight back.
+ */
 export function useDiscardGuard(active: boolean) {
-  const navigation = useNavigation();
-  usePreventRemove(active, ({ data }) => {
+  usePreventRemove(active, ({ repeat }) => {
     Alert.alert('Discard changes?', 'What you’ve entered here won’t be saved.', [
       { text: 'Keep editing', style: 'cancel' },
-      { text: 'Discard', style: 'destructive', onPress: () => navigation.dispatch(data.action) },
+      { text: 'Discard', style: 'destructive', onPress: repeat },
     ]);
   });
 }
