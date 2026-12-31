@@ -1,12 +1,13 @@
 import type { CustomerInfo } from 'react-native-purchases';
 
+import { WIDGET_STYLES } from '@/features/widgets/widget-styles';
 import type { Plan } from '@/services/purchases';
 
-import { benefits, headline, orderPlans, outcomeCopy, outcomeOf, paywallSource, planCopy, proStatus } from '../paywall';
+import { benefits, HERO_START, headline, heroKey, nextHero, orderPlans, outcomeCopy, outcomeOf, paywallSource, planCopy, PREVIEW_PLANS, proStatus, type Benefit } from '../paywall';
 
 const info = {} as CustomerInfo;
-const annual: Plan = { id: '$rc_annual', kind: 'annual', price: '₹499.00' };
-const lifetime: Plan = { id: '$rc_lifetime', kind: 'lifetime', price: '₹799.00' };
+const annual: Plan = { id: '$rc_annual', kind: 'annual', price: '₹499.00', perMonth: '₹41.58' };
+const lifetime: Plan = { id: '$rc_lifetime', kind: 'lifetime', price: '₹799.00', perMonth: null };
 
 describe('paywallSource', () => {
   it('knows the places the paywall opens from', () => {
@@ -21,15 +22,27 @@ describe('paywallSource', () => {
     expect(paywallSource(['widget'])).toBe('settings');
   });
 
-  it('gives the limit its own headline', () => {
-    expect(headline('limit').title).toBe('Track as many days as you like');
-    expect(headline('widget').title).toBe('Put any design on your home screen');
-    expect(headline('settings').title).toBe(headline('onboarding').title);
+  it('gives the limit and the widgets their own headline', () => {
+    const words = (source: Parameters<typeof headline>[0]) => `${headline(source).lead} ${headline(source).em}`;
+    expect(words('limit')).toBe('Count every day that matters');
+    expect(words('widget')).toBe('Make your home screen count');
+    expect(words('onboarding')).toBe('Make every day uniquely yours');
+    expect(words('settings')).toBe(words('onboarding'));
+  });
+
+  it('counts the designs it promises', () => {
+    expect(headline('widget').subtitle).toMatch(/^6 new widget designs/);
   });
 });
 
 describe('benefits', () => {
-  const unlimited = (list: string[]) => list.some((line) => line.startsWith('Unlimited'));
+  const unlimited = (list: Benefit[]) => list.some((benefit) => benefit.em === 'Unlimited');
+
+  it('names every Pro design, and only those', () => {
+    const [designs] = benefits(false);
+    expect(designs.em).toBe('6');
+    expect(designs.detail).toBe('Retro Flip, Orbit, Memories, Ticket, Digital LCD and Journey. Every size.');
+  });
 
   it('offers unlimited days only to an installation that has a limit', () => {
     expect(unlimited(benefits(false))).toBe(true);
@@ -54,18 +67,65 @@ describe('plans', () => {
   });
 
   it('uses the store’s price text as it is', () => {
-    expect(planCopy(lifetime).price).toBe('₹799.00 once');
-    expect(planCopy(annual).price).toBe('₹499.00 a year');
+    expect(planCopy(lifetime)).toMatchObject({ price: '₹799.00', period: 'once' });
+    expect(planCopy(annual)).toMatchObject({ price: '₹499.00', period: 'a year' });
+    expect(planCopy(annual).note).toBe('₹41.58 a month, billed yearly');
   });
 
-  it('says how annual renews and is cancelled', () => {
-    expect(planCopy(annual).note).toMatch(/Renews each year unless canceled/);
-    expect(planCopy(annual).note).toMatch(/Google Play/);
+  it('says nothing about a month when the store doesn’t', () => {
+    expect(planCopy({ ...annual, perMonth: null }).note).toBe('Billed once a year');
+  });
+
+  it('labels lifetime as one-time, and claims no saving', () => {
+    expect(planCopy(lifetime).badge).toBe('One-time purchase');
+    expect(planCopy(annual).badge).toBeNull();
+    for (const plan of [lifetime, annual]) expect(JSON.stringify(planCopy(plan))).not.toMatch(/save|off|best|%/i);
+  });
+
+  it('says how annual renews and is cancelled, next to the button', () => {
+    expect(planCopy(annual).terms).toBe('₹499.00 a year. Renews each year unless canceled. Manage or cancel in Google Play.');
+    expect(planCopy(lifetime).terms).toBe('₹799.00 once. No subscription.');
+  });
+
+  it('has sample plans for test builds, lifetime first', () => {
+    expect(orderPlans(PREVIEW_PLANS).map((plan) => plan.kind)).toEqual(['lifetime', 'annual']);
   });
 
   it('names the button for the plan', () => {
     expect(planCopy(lifetime).action).toBe('Unlock lifetime Pro');
     expect(planCopy(annual).action).toBe('Subscribe annually');
+  });
+});
+
+describe('nextHero', () => {
+  it('flips one slot at a time to the design that waited longest', () => {
+    const next = nextHero(HERO_START);
+    expect(next.slots).toEqual(['journey', 'orbit', 'ticket', 'digital_lcd']);
+    expect(next.waiting).toEqual(['memories', 'retro_flip']);
+    expect(nextHero(next).slots).toEqual(['journey', 'memories', 'ticket', 'digital_lcd']);
+  });
+
+  it('shows every Pro design, never one twice at once', () => {
+    let state = HERO_START;
+    const seen = new Set(state.slots);
+    for (let i = 0; i < 12; i++) {
+      state = nextHero(state);
+      expect(new Set(state.slots).size).toBe(4);
+      state.slots.forEach((design) => seen.add(design));
+    }
+    expect([...seen].sort()).toEqual(WIDGET_STYLES.filter((style) => style.tier === 'pro').map((style) => style.id).sort());
+  });
+});
+
+describe('heroKey', () => {
+  it('shows the user’s own days, round again when there are fewer than four', () => {
+    expect([0, 1, 2, 3].map((slot) => heroKey(slot, ['event:1', 'activity:2']))).toEqual(['event:1', 'activity:2', 'event:1', 'activity:2']);
+  });
+
+  it('shows a different example in each slot when there are no days yet', () => {
+    const keys = [0, 1, 2, 3].map((slot) => heroKey(slot, []));
+    expect(new Set(keys).size).toBe(4);
+    keys.forEach((key) => expect(key).toMatch(/^sample:/));
   });
 });
 

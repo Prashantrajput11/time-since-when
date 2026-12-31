@@ -70,6 +70,7 @@ export const WidgetPreview: ComponentType<ViewProps & { size: WidgetSize; setup:
 
 let lastSent: string | null = null;
 let sentKeys = new Set<string>();
+let sentKeyList: readonly string[] = [];
 
 /** Hands the widgets what they show, and redraws them. Skips a snapshot identical to the last one sent. */
 export async function setWidgetSnapshot(snapshot: WidgetSnapshot): Promise<void> {
@@ -83,7 +84,8 @@ export async function setWidgetSnapshot(snapshot: WidgetSnapshot): Promise<void>
     lastSent = null;
     throw error;
   }
-  sentKeys = new Set(snapshot.items.map((item) => item.key));
+  sentKeyList = snapshot.items.map((item) => item.key);
+  sentKeys = new Set(sentKeyList);
   revision += 1;
   for (const listener of revisionListeners) listener();
 }
@@ -91,6 +93,11 @@ export async function setWidgetSnapshot(snapshot: WidgetSnapshot): Promise<void>
 /** Whether the widgets already have this item ('event:<id>'), so a preview of it shows it and not examples. */
 export function useWidgetsHave(key: string | null): boolean {
   return useSyncExternalStore(subscribeToRevision, () => key !== null && sentKeys.has(key));
+}
+
+/** The items the widgets have, in their order: empty until the first snapshot, or with no days yet. */
+export function useWidgetKeys(): readonly string[] {
+  return useSyncExternalStore(subscribeToRevision, () => sentKeyList);
 }
 
 /** How many of each size are on the home screen; null where widgets aren't supported. */

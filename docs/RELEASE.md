@@ -76,6 +76,8 @@ $ANDROID_HOME/build-tools/<version>/apksigner sign --ks app/debug.keystore --ks-
 
 Neither key is Play's, so the Play version has to be uninstalled first, which deletes its days: back them up with Continue with Google, and restore them in the test build. Never upload this APK.
 
+To see the paywall as buyers will, without Google Play's billing, build with `EXPO_PUBLIC_PAYWALL_PREVIEW=1` set in the shell (and `PRO_LAUNCHED` on in `src/features/pro/config.ts`, then off again). It shows sample prices, labelled as samples, and its button says nothing can be bought. A build with the RevenueCat key ignores it and shows the store's plans.
+
 ## Over-the-air updates
 
 From version code 4, the app checks Expo's update service when it opens. A new update downloads in the background and is used the next time the app opens. Version code 3 and earlier never get updates.

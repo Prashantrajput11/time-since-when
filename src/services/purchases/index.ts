@@ -59,6 +59,8 @@ export interface Plan {
   kind: 'annual' | 'lifetime';
   /** The store's own price text, in the user's currency: never a price of ours. */
   price: string;
+  /** The store's price spread over a month, for annual ('₹41.58'); null when it doesn't say. */
+  perMonth: string | null;
 }
 
 let packages = new Map<string, PurchasesPackage>();
@@ -74,7 +76,7 @@ export async function getPlans(): Promise<Plan[]> {
     const kind = pkg.packageType === PACKAGE_TYPE.ANNUAL ? 'annual' : pkg.packageType === PACKAGE_TYPE.LIFETIME ? 'lifetime' : null;
     if (!kind) continue;
     next.set(pkg.identifier, pkg);
-    plans.push({ id: pkg.identifier, kind, price: pkg.product.priceString });
+    plans.push({ id: pkg.identifier, kind, price: pkg.product.priceString, perMonth: kind === 'annual' ? (pkg.product.pricePerMonthString ?? null) : null });
   }
   packages = next;
   return plans;
