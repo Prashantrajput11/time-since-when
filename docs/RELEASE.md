@@ -59,6 +59,23 @@ You don't need to edit any path. [plugins/with-release-signing.js](../plugins/wi
 
 2.0 adds native code (the purchases SDK, the new widgets, the launch mode), so it ships as a new bundle, never over the air. Before the steps above, go through [PRO_SETUP.md](PRO_SETUP.md): the Play products, RevenueCat, the key in `.env.local`, `PRO_LAUNCHED`, the Terms link, Data safety and the phone tests.
 
+## A test APK for a phone
+
+For trying a build on a phone, outside Play:
+
+```bash
+npx expo prebuild -p android --clean
+cd android && ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a "-Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m" "-Dkotlin.daemon.jvm.options=-Xmx3072m,-XX:MaxMetaspaceSize=1024m"
+```
+
+That APK is signed with the upload key, which Google Cloud doesn't know, so Continue with Google fails (`DEVELOPER_ERROR`). Sign it again with the debug key, which it knows:
+
+```bash
+$ANDROID_HOME/build-tools/<version>/apksigner sign --ks app/debug.keystore --ks-pass pass:android --ks-key-alias androiddebugkey --key-pass pass:android --out ~/Downloads/days-tracker-test.apk app/build/outputs/apk/release/app-release.apk
+```
+
+Neither key is Play's, so the Play version has to be uninstalled first, which deletes its days: back them up with Continue with Google, and restore them in the test build. Never upload this APK.
+
 ## Over-the-air updates
 
 From version code 4, the app checks Expo's update service when it opens. A new update downloads in the background and is used the next time the app opens. Version code 3 and earlier never get updates.

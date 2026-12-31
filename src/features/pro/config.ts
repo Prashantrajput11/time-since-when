@@ -5,4 +5,4 @@
  * - the widget gallery offers only the free designs;
  * - no paywall opens.
  */
-export const PRO_LAUNCHED = true;
+export const PRO_LAUNCHED = false;

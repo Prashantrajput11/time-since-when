@@ -13,8 +13,6 @@ import androidx.glance.ImageProvider
 import androidx.glance.LocalContext
 import androidx.glance.LocalSize
 import androidx.glance.appwidget.cornerRadius
-import androidx.glance.appwidget.lazy.LazyColumn
-import androidx.glance.appwidget.lazy.items
 import androidx.glance.background
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
@@ -171,12 +169,10 @@ private fun StyledList(content: WidgetContent, ink: Ink) {
         maxLines = 1,
       )
     }
-    LazyColumn(modifier = GlanceModifier.fillMaxSize()) {
-      items(content.slots) { slot ->
-        Column(modifier = GlanceModifier.fillMaxWidth()) {
-          StyledRow(content, slot, ink, GlanceModifier.fillMaxWidth().padding(vertical = 5.dp))
-          if (content.style == WidgetStyle.MINIMAL) Box(modifier = GlanceModifier.fillMaxWidth().height(1.dp).background(ink.divider)) {}
-        }
+    WidgetRows(content) { slot ->
+      Column(modifier = GlanceModifier.fillMaxWidth()) {
+        StyledRow(content, slot, ink, GlanceModifier.fillMaxWidth().padding(vertical = 5.dp))
+        if (content.style == WidgetStyle.MINIMAL) Box(modifier = GlanceModifier.fillMaxWidth().height(1.dp).background(ink.divider)) {}
       }
     }
   }
@@ -543,7 +539,7 @@ private fun MemoriesHero(content: WidgetContent, view: ItemView, ink: Ink, modif
       )
     }
     Column(modifier = GlanceModifier.fillMaxSize().padding(14.dp), verticalAlignment = Alignment.Bottom) {
-      if (photo == null && content.config.layout == WidgetLayout.DETAILED && size.height >= 150.dp) {
+      if (photo == null && content.config.layout == WidgetLayout.DETAILED && size.height >= 190.dp) {
         Text("Add a cover photo in the app to see it here", style = textStyle(ink.secondary, 11.sp), maxLines = 2)
         Spacer(GlanceModifier.defaultWeight())
       }
@@ -588,7 +584,9 @@ private fun TicketHero(content: WidgetContent, view: ItemView, ink: Ink, modifie
   val stub = size.width >= 140.dp
   val stubWidth = (size.width.value * 0.24f).coerceIn(34f, 64f)
   val main = size.width.value - (if (stub) stubWidth + 4 else 0f) - 24
-  val numberDp = fit(view.value, main, ((size.height.value - 80) * 0.75f).coerceIn(24f, 76f))
+  // A small widget has room for one line of title under the number, and the date under that.
+  val roomy = size.height >= 190.dp
+  val numberDp = fit(view.value, main, ((size.height.value - 96) * 0.75f).coerceIn(24f, 76f))
   Box(modifier = modifier) {
     Image(
       ImageProvider(R.drawable.days_widgets_background),
@@ -604,7 +602,7 @@ private fun TicketHero(content: WidgetContent, view: ItemView, ink: Ink, modifie
         Text(view.value, style = TextStyle(color = tones.ink, fontSize = fitted(context, numberDp), fontWeight = FontWeight.Bold, fontFamily = CONDENSED), maxLines = 1)
         if (view.unit.isNotEmpty()) Text(view.unit.uppercase(), style = TextStyle(color = ink.text, fontSize = 10.sp, fontWeight = FontWeight.Bold), maxLines = 1)
         Spacer(GlanceModifier.height(4.dp))
-        Text(view.item.title, style = textStyle(ink.text, 14.sp, weight = FontWeight.Medium), maxLines = if (detailed) 2 else 1)
+        Text(view.item.title, style = textStyle(ink.text, 14.sp, weight = FontWeight.Medium), maxLines = if (detailed && roomy) 2 else 1)
         if (detailed) Text(view.line, style = textStyle(ink.line(view), 11.sp), maxLines = 1)
       }
       if (stub) {
@@ -643,7 +641,8 @@ private fun TicketRow(content: WidgetContent, view: ItemView, ink: Ink, modifier
         .background(ImageProvider(R.drawable.days_widgets_round_small), colorFilter = ColorFilter.tint(tones.tint)),
       verticalAlignment = Alignment.CenterVertically,
     ) {
-      TitleBlock(view, ink, content.config.layout == WidgetLayout.DETAILED, GlanceModifier.defaultWeight().padding(start = 12.dp, end = 8.dp, top = 6.dp, bottom = 6.dp))
+      // Little padding above and below: three rows share a medium widget's 146 dp, and each has two lines.
+      TitleBlock(view, ink, content.config.layout == WidgetLayout.DETAILED, GlanceModifier.defaultWeight().padding(start = 12.dp, end = 8.dp, top = 2.dp, bottom = 2.dp))
       if (size.width >= 200.dp) {
         val (dotsWidth, dotsHeight) = Drawings.px(context, 3f, 44f)
         Image(
@@ -654,7 +653,7 @@ private fun TicketRow(content: WidgetContent, view: ItemView, ink: Ink, modifier
           colorFilter = ColorFilter.tint(tones.ink),
         )
       }
-      Box(modifier = GlanceModifier.width(70.dp).padding(vertical = 4.dp), contentAlignment = Alignment.Center) {
+      Box(modifier = GlanceModifier.width(70.dp), contentAlignment = Alignment.Center) {
         RowCount(view, tones.ink, ink.text)
       }
     }

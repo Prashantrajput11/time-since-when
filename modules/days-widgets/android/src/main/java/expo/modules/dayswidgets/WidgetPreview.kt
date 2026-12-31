@@ -12,6 +12,7 @@ import androidx.glance.appwidget.ExperimentalGlanceRemoteViewsApi
 import androidx.glance.appwidget.GlanceRemoteViews
 import expo.modules.kotlin.AppContext
 import expo.modules.kotlin.views.ExpoView
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
@@ -120,9 +121,12 @@ internal class WidgetPreviewHost(context: Context) : FrameLayout(context) {
     job?.cancel()
     job = scope.launch {
       val views = runCatching { withContext(Dispatchers.Default) { WidgetPreviews.render(context.applicationContext, size, config, dpSize) } }
-        .onFailure { Log.w(TAG, "Couldn't draw the $size preview", it) }
+        // A newer drawing replaced this one: nothing went wrong.
+        .onFailure { if (it is CancellationException) throw it else Log.w(TAG, "Couldn't draw the $size preview", it) }
         .getOrNull() ?: return@launch
-      val view: View = runCatching { views.apply(context, this@WidgetPreviewHost) }
+      // Inflated with the application's context: an activity's inflater (AppCompat's) swaps in its own
+      // ImageView and TextView, which RemoteViews refuses to set images or text on.
+      val view: View = runCatching { views.apply(context.applicationContext, this@WidgetPreviewHost) }
         .onFailure { Log.w(TAG, "Couldn't show the $size preview", it) }
         .getOrNull() ?: return@launch
       removeAllViews()

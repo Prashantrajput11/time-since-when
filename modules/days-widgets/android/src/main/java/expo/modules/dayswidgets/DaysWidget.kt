@@ -508,17 +508,35 @@ private fun LargeWidget(content: WidgetContent, ink: Ink) {
       )
       Text(content.words.shortDate(content.today), style = textStyle(ink.secondary, 12.sp), maxLines = 1)
     }
-    LazyColumn(modifier = GlanceModifier.fillMaxSize()) {
-      items(content.slots) { slot ->
-        Column(modifier = GlanceModifier.fillMaxWidth()) {
-          if (detailed) {
-            DetailedRow(content, slot, ink)
-          } else {
-            CompactRow(content, slot, ink, GlanceModifier.fillMaxWidth().padding(vertical = 8.dp))
-          }
-          Box(modifier = GlanceModifier.fillMaxWidth().height(1.dp).background(ink.divider)) {}
+    WidgetRows(content) { slot ->
+      Column(modifier = GlanceModifier.fillMaxWidth()) {
+        if (detailed) {
+          DetailedRow(content, slot, ink)
+        } else {
+          CompactRow(content, slot, ink, GlanceModifier.fillMaxWidth().padding(vertical = 8.dp))
         }
+        Box(modifier = GlanceModifier.fillMaxWidth().height(1.dp).background(ink.divider)) {}
       }
+    }
+  }
+}
+
+/** Rows that fill a large widget, at most: a large widget is about 300 dp tall. */
+private const val PREVIEW_ROWS = 6
+
+/**
+ * A large widget's rows. On a home screen, a list that scrolls. In a preview, the rows that fit in a
+ * plain column: a list's rows come from the home screen's list host, which a preview doesn't have.
+ */
+@Composable
+internal fun WidgetRows(content: WidgetContent, row: @Composable (Slot) -> Unit) {
+  if (content.preview) {
+    Column(modifier = GlanceModifier.fillMaxSize()) {
+      content.slots.take(PREVIEW_ROWS).forEach { slot -> row(slot) }
+    }
+  } else {
+    LazyColumn(modifier = GlanceModifier.fillMaxSize()) {
+      items(content.slots) { slot -> row(slot) }
     }
   }
 }
