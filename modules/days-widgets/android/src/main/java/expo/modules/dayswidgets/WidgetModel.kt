@@ -68,8 +68,8 @@ internal enum class ItemKind(val id: String, val label: String) {
 /** A light and a dark version of the same thing. */
 internal class Shades<T>(val light: T, val dark: T)
 
-/** An item's colour (src/theme/tokens.ts `palette`), as ARGB. */
-internal class Swatch(val tint: Int, val ink: Int)
+/** An item's colour (src/theme/tokens.ts `palette`), as ARGB. Snapshots before version 2 have no strip: it is then the ink. */
+internal class Swatch(val tint: Int, val ink: Int, val strip: Int = ink, val onStrip: Int = tint)
 
 /** The user's accent colour (src/theme/tokens.ts `accents`), as ARGB. */
 internal class AccentColours(val strong: Int, val tint: Int, val onStrong: Int)
@@ -99,6 +99,10 @@ internal class WidgetItem(
   val lastDone: Long? = null,
   /** Activities: when the target says it's next due. */
   val due: Long? = null,
+  /** Countdowns: the day it was added, where its progress starts ([progressOf]). */
+  val createdOn: Long? = null,
+  /** The cover photo, a file in the app's storage (Memories). */
+  val photo: String? = null,
 )
 
 internal class Snapshot(
@@ -106,6 +110,9 @@ internal class Snapshot(
   val accent: Shades<AccentColours>? = null,
   /** Opens the app's "new countdown" screen. */
   val newLink: String? = null,
+  /** Opens Days Tracker Pro in the app. */
+  val proLink: String? = null,
+  val access: WidgetAccess = WidgetAccess.NONE,
 )
 
 /** Numbers and dates in the phone's language. */
@@ -279,6 +286,8 @@ internal data class WidgetConfig(
   val theme: WidgetTheme = WidgetTheme.SYSTEM,
   val background: WidgetBackground = WidgetBackground.PAPER,
   val layout: WidgetLayout = WidgetLayout.DETAILED,
+  /** The design chosen. Widgets saved before 2.0 have none: [WidgetStyle.LEGACY], the look they always had. */
+  val style: WidgetStyle = WidgetStyle.LEGACY,
 ) {
   val isAutomatic: Boolean get() = keys.isEmpty()
 }

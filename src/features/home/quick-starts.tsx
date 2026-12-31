@@ -12,9 +12,18 @@ const GAP = spacing.sm + 2;
 
 /**
  * Six ready-made days as little pages, on the first Home. Each opens its
- * form filled in, as on the Ideas screen. `width` is the list's.
+ * form filled in, as on the Ideas screen. `width` is the list's. The tour
+ * passes its own `ideas` and `onPick`, and has no link to every idea.
  */
-export function QuickStarts({ width }: { width: number }) {
+export function QuickStarts({
+  width,
+  ideas = QUICK_STARTS,
+  onPick,
+}: {
+  width: number;
+  ideas?: readonly Idea[];
+  onPick?: (idea: Idea) => void;
+}) {
   const router = useRouter();
   const pageWidth = Math.floor((width - GAP * (COLUMNS - 1)) / COLUMNS);
   return (
@@ -23,15 +32,17 @@ export function QuickStarts({ width }: { width: number }) {
         <AppText variant="bodyStrong" accessibilityRole="header">
           Or start from one of these
         </AppText>
-        <Pressable accessibilityRole="link" hitSlop={10} onPress={() => router.push('/ideas')}>
-          <AppText variant="label" tone="accent">
-            See all ideas
-          </AppText>
-        </Pressable>
+        {onPick ? null : (
+          <Pressable accessibilityRole="link" hitSlop={10} onPress={() => router.push('/ideas')}>
+            <AppText variant="label" tone="accent">
+              See all ideas
+            </AppText>
+          </Pressable>
+        )}
       </View>
       <View style={styles.grid}>
-        {QUICK_STARTS.map((idea) => (
-          <QuickStartPage key={idea.id} idea={idea} width={pageWidth} onPress={() => router.push(ideaRoute(idea))} />
+        {ideas.map((idea) => (
+          <QuickStartPage key={idea.id} idea={idea} width={pageWidth} onPress={() => (onPick ? onPick(idea) : router.push(ideaRoute(idea)))} />
         ))}
       </View>
     </View>

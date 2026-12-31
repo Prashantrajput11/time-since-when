@@ -19,7 +19,7 @@ Android-first personal day counter: countdowns, "since" counters, activity track
 
 ### Layout
 
-- `src/app/`: routes only. `(tabs)/` holds Home, Calendar and Settings (native tabs). Also `search`, `ideas`, `archive`, `categories` and `category/new`, `category/[id]`.
+- `src/app/`: routes only. `(tabs)/` holds Home, Calendar and Settings (native tabs). Also `search`, `ideas`, `archive`, `categories` and `category/new`, `category/[id]`, `widgets` (Widget Studio), `pro` (the paywall) and `onboarding` (the first-run tour).
 - `src/domain/calculations/`: every date and counter rule, as pure functions on `YYYY-MM-DD` strings. Never compute day counts anywhere else, and never with `Date` timestamps. Tests in `__tests__/`. The one exception is the home-screen widgets, which count in Kotlin so they work without the app (`modules/days-widgets/.../WidgetModel.kt`); keep the two in step.
 - `src/domain/models.ts`: the app's data types.
 - `src/services/database/`: SQLite setup, migrations (`PRAGMA user_version`; add a new migration, never edit one that has shipped), data access and live hooks. `testing/node-sqlite.ts` runs tests against real SQLite.
@@ -39,9 +39,12 @@ Android-first personal day counter: countdowns, "since" counters, activity track
 - `modules/google-account/`: the Android side of the sign-in: Kotlin, a local Expo module, autolinked (see its README).
 - `src/features/reminders/`: what to schedule and the words (`reminder-plan.ts`), the form's reminder section, the detail-screen section, Settings → Notifications, and `ReminderSync` (mounted in the root layout).
 - `src/services/notifications/`: the only code that talks to `expo-notifications`: permission, the Android channel, syncing scheduled reminders, and opening the item a reminder was tapped for. Does nothing on web.
-- `src/features/widgets/`: the snapshot the home-screen widgets read (`widget-snapshot.ts`), `WidgetSync` (mounted in the root layout) and Settings → Home screen widgets.
-- `src/services/widgets/`: the only code that talks to the widgets' native module. Does nothing on iOS and web.
-- `modules/days-widgets/`: the Android widgets themselves: Kotlin, Jetpack Glance, plus a Compose set-up screen (see its README). A local Expo module, autolinked; change it only together with `widget-snapshot.ts`.
+- `src/features/widgets/`: the snapshot the home-screen widgets read (`widget-snapshot.ts`), the designs (`widget-styles.ts`) and their progress rule (`widget-progress.ts`), kept in step with Kotlin by `modules/days-widgets/android/src/test/resources/widget-parity.json`, `WidgetSync` (mounted in the root layout), Settings → Home screen widgets, the Widget Studio screen (`/widgets`), `ScaledPreview` and the "Meet Widget Studio" card for older installations.
+- `src/features/pro/`: Days Tracker Pro. The access rules (`access-policy.ts`: the free limit, offline grace, what a design needs), what RevenueCat's answer means (`entitlement.ts`), `ProProvider`/`usePro()` (mounted in the root layout), the one switch `PRO_LAUNCHED` (`config.ts`), the paywall's words and outcomes (`paywall.ts`) and screen, the limit alert and Settings → Days Tracker Pro.
+- `src/services/purchases/`: the only code that talks to RevenueCat (`react-native-purchases`). Without `EXPO_PUBLIC_REVENUECAT_ANDROID_KEY` Pro can't be bought and every call does nothing.
+- `src/features/onboarding/`: the first-run tour for new installations: its rules (`onboarding-flow.ts`), the screen, and the hook the forms use inside it (`?tour=1`). Its state is in `src/services/database/onboarding.ts`.
+- `src/services/widgets/`: the only code that talks to the widgets' native module, including `WidgetPreview` (a widget drawn by its own Kotlin). Does nothing on iOS and web.
+- `modules/days-widgets/`: the Android widgets themselves: Kotlin, Jetpack Glance, plus a Compose set-up screen (see its README). A local Expo module, autolinked; change it only together with `widget-snapshot.ts` and `widget-styles.ts`.
 - Pure logic in `src/features/*` has tests in each folder's `__tests__/`.
 - `src/hooks/`, `src/lib/`: shared hooks and helpers (`useToday`, date formatting, `haptics`: the only code that calls `expo-haptics`).
 

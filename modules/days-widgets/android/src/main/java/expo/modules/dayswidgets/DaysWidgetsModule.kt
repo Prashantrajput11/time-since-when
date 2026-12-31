@@ -33,12 +33,25 @@ class DaysWidgetsModule : Module() {
       Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && AppWidgetManager.getInstance(context).isRequestPinAppWidgetSupported
     }
 
-    /** Asks the home screen to add a widget. True if it showed its prompt. */
-    AsyncFunction("pinWidget") { size: String ->
+    /**
+     * Asks the home screen to add a widget, with the settings chosen in the app (a widget's
+     * settings JSON, as WidgetStore writes them) or none. True if it showed its prompt.
+     */
+    AsyncFunction("pinWidget") { size: String, config: String? ->
       val widgetSize = WidgetSize.of(size) ?: return@AsyncFunction false
       if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return@AsyncFunction false
+      val context = context
       val manager = AppWidgetManager.getInstance(context)
-      manager.isRequestPinAppWidgetSupported && manager.requestPinAppWidget(widgetSize.component(context), null, null)
+      if (!manager.isRequestPinAppWidgetSupported) return@AsyncFunction false
+      if (config != null) WidgetStore.savePending(context, widgetSize, WidgetStore.parseConfig(config)) else WidgetStore.clearPending(context, widgetSize)
+      manager.requestPinAppWidget(widgetSize.component(context), null, WidgetPinnedReceiver.callback(context, widgetSize))
+    }
+
+    /** A widget drawn by the widgets' own code, for the app's Widget Studio. */
+    View(WidgetPreviewView::class) {
+      Prop("size") { view: WidgetPreviewView, size: String -> view.size = WidgetSize.of(size) ?: WidgetSize.SMALL }
+      Prop("config") { view: WidgetPreviewView, config: String -> view.config = WidgetStore.parseConfig(config) }
+      OnViewDidUpdateProps { view: WidgetPreviewView -> view.update() }
     }
   }
 }

@@ -1,5 +1,6 @@
 import { addDays, type RecurrenceRule } from '@/domain/calculations';
 import type { Activity, Category, DayEvent } from '@/domain/models';
+import { UNKNOWN_ACCESS } from '@/features/pro/access-policy';
 import type { ActivityWithLogs } from '@/services/database';
 import { accents, palette } from '@/theme/tokens';
 
@@ -8,6 +9,7 @@ import {
   countdownDates,
   WIDGET_MAX_DATES,
   WIDGET_SNAPSHOT_VERSION,
+  widgetAccess,
   type WidgetSnapshotInput,
 } from '../widget-snapshot';
 
@@ -73,6 +75,8 @@ const build = (input: Partial<WidgetSnapshotInput>) =>
     accent: 'terracotta',
     today: TODAY,
     link: (path) => `daystracker://${path.slice(1)}`,
+    access: UNKNOWN_ACCESS,
+    proOffered: false,
     ...input,
   });
 
@@ -154,6 +158,8 @@ describe('buildWidgetSnapshot', () => {
         last: null,
         more: false,
         repeat: null,
+        createdOn: '2026-11-20',
+        photo: null,
       }),
       expect.objectContaining({ key: 'event:mum', kind: 'countdown', repeat: 'every year', last: '2026-03-04', more: true }),
       expect.objectContaining({ key: 'event:us', kind: 'since', start: '2020-02-14', link: 'daystracker://event/us' }),
@@ -177,10 +183,9 @@ describe('buildWidgetSnapshot', () => {
       ],
     });
     const colours = snapshot.items.map((item) => item.colours);
-    expect(colours[0]).toEqual({
-      light: { tint: palette.light.rose.tint, ink: palette.light.rose.ink },
-      dark: { tint: palette.dark.rose.tint, ink: palette.dark.rose.ink },
-    });
+    const { tint, ink, strip, onStrip } = palette.light.rose;
+    expect(colours[0].light).toEqual({ tint, ink, strip, onStrip });
+    expect(colours[0].dark.strip).toBe(palette.dark.rose.strip);
     expect(colours[1].light.ink).toBe(palette.light.sky.ink);
     expect(colours[2].dark.tint).toBe(palette.dark.lavender.tint);
   });
@@ -190,6 +195,8 @@ describe('buildWidgetSnapshot', () => {
     expect(snapshot.version).toBe(WIDGET_SNAPSHOT_VERSION);
     expect(snapshot.createdOn).toBe(TODAY);
     expect(snapshot.newLink).toBe('daystracker://event/new');
+    expect(snapshot.proLink).toBe('daystracker://pro');
+    expect(snapshot.access).toEqual({ offered: false, plan: null, checkedAt: null, expiresAt: null });
     expect(snapshot.accent).toEqual({
       light: { strong: accents.light.sage.strong, tint: accents.light.sage.tint, onStrong: accents.light.sage.onStrong },
       dark: { strong: accents.dark.sage.strong, tint: accents.dark.sage.tint, onStrong: accents.dark.sage.onStrong },
@@ -197,8 +204,44 @@ describe('buildWidgetSnapshot', () => {
     expect(snapshot.items).toEqual([]);
   });
 
+  it('carries an event’s cover photo for Memories; activities have none', () => {
+    const snapshot = build({
+      events: [event({ id: 'beach', coverImageUri: 'file:///data/covers/beach.jpg' })],
+      activities: [activity({ id: 'run' }, null)],
+    });
+    expect(snapshot.items.map((item) => item.photo)).toEqual(['file:///data/covers/beach.jpg', null]);
+  });
+
   it('is plain JSON, as the widget reads it', () => {
     const snapshot = build({ events: [event({ id: 'a', recurrence: rule('monthly', 6, '2030-01-01') })] });
     expect(JSON.parse(JSON.stringify(snapshot))).toEqual(snapshot);
+  });
+});
+
+describe('widgetAccess', () => {
+  const now = Date.UTC(2026, 11, 11);
+
+  it('tells the widgets nothing but the verdict and, for a subscription, its dates', () => {
+    expect(widgetAccess(UNKNOWN_ACCESS, true)).toEqual({ offered: true, plan: null, checkedAt: null, expiresAt: null });
+    expect(widgetAccess({ kind: 'free', checkedAt: now }, true)).toEqual({ offered: true, plan: null, checkedAt: null, expiresAt: null });
+    expect(widgetAccess({ kind: 'pro', plan: 'lifetime', checkedAt: now, expiresAt: null }, false)).toEqual({
+      offered: false,
+      plan: 'lifetime',
+      checkedAt: null,
+      expiresAt: null,
+    });
+    expect(widgetAccess({ kind: 'pro', plan: 'subscription', checkedAt: now, expiresAt: now + 1000 }, true)).toEqual({
+      offered: true,
+      plan: 'subscription',
+      checkedAt: now,
+      expiresAt: now + 1000,
+    });
+  });
+
+  it('changes for lifetime and free only when the verdict does, so the widgets aren’t redrawn on every check', () => {
+    const lifetime = (checkedAt: number) => widgetAccess({ kind: 'pro', plan: 'lifetime', checkedAt, expiresAt: null }, true);
+    expect(lifetime(now)).toEqual(lifetime(now + 60_000));
+    const free = (checkedAt: number) => widgetAccess({ kind: 'free', checkedAt }, true);
+    expect(free(now)).toEqual(free(now + 60_000));
   });
 });

@@ -3,6 +3,7 @@ import { useState } from 'react';
 
 import { ActionSheet } from '@/components/action-sheet';
 import type { Activity } from '@/domain/models';
+import { widgetsSupported } from '@/services/widgets';
 
 import { useActivityActions } from './activity-actions';
 
@@ -43,6 +44,15 @@ export function useActivityMenu({ withFavourite, onDeleted, onArchived, showHist
                 label: 'History',
                 icon: 'history',
                 onPress: () => router.push({ pathname: '/activity/[id]/history', params: { id: target.activity.id } }),
+              },
+            ]
+          : []),
+        ...(widgetsSupported && !target.activity.isArchived
+          ? [
+              {
+                label: 'Add a widget',
+                icon: 'widgets',
+                onPress: () => router.push({ pathname: '/widgets', params: { item: `activity:${target.activity.id}` } }),
               },
             ]
           : []),

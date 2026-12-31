@@ -55,6 +55,11 @@
       </intent-filter>
     </receiver>
 
+    <!-- Hears that the home screen added a widget the app asked for, to give it the design chosen in the app. -->
+    <receiver
+      android:name="expo.modules.dayswidgets.WidgetPinnedReceiver"
+      android:exported="false" />
+
     <!-- Opened by the home screen when a widget is added or changed, so it must be exported. -->
     <activity
       android:name="expo.modules.dayswidgets.WidgetConfigActivity"

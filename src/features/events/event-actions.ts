@@ -3,6 +3,8 @@ import { Alert } from 'react-native';
 
 import type { DayEvent } from '@/domain/models';
 import { TITLE_MAX_LENGTH } from '@/features/common/look';
+import { useLimitAlert } from '@/features/pro/limit-alert';
+import { usePro } from '@/features/pro/pro-provider';
 import { haptics } from '@/lib/haptics';
 import { createEvent, deleteEvent, setEventArchived, setEventFavourite, toEventInput } from '@/services/database';
 
@@ -18,6 +20,8 @@ function reportError(what: string) {
 /** What a card's buttons and the detail screen's menu do. */
 export function useEventActions() {
   const db = useSQLiteContext();
+  const { activeLimit } = usePro();
+  const limitAlert = useLimitAlert();
 
   return {
     toggleFavourite(event: DayEvent) {
@@ -28,9 +32,10 @@ export function useEventActions() {
     /** Archived items leave Home, search and the calendar until restored. Resolves to whether it worked. */
     async setArchived(event: DayEvent, archived: boolean): Promise<boolean> {
       try {
-        await setEventArchived(db, event.id, archived);
+        await setEventArchived(db, event.id, archived, new Date(), activeLimit);
         return true;
       } catch (error) {
+        if (limitAlert(error)) return false;
         reportError(archived ? 'Could not archive' : 'Could not restore')(error);
         return false;
       }
@@ -41,15 +46,20 @@ export function useEventActions() {
       let cover: string | null = null;
       try {
         cover = event.coverImageUri ? await storeCoverImage(event.coverImageUri) : null;
-        return await createEvent(db, {
-          ...toEventInput(event),
-          title: `${event.title} (copy)`.slice(0, TITLE_MAX_LENGTH),
-          coverImageUri: cover,
-          isFavourite: false,
-        });
+        return await createEvent(
+          db,
+          {
+            ...toEventInput(event),
+            title: `${event.title} (copy)`.slice(0, TITLE_MAX_LENGTH),
+            coverImageUri: cover,
+            isFavourite: false,
+          },
+          new Date(),
+          activeLimit,
+        );
       } catch (error) {
         deleteCoverImage(cover);
-        reportError('Could not duplicate')(error);
+        if (!limitAlert(error)) reportError('Could not duplicate')(error);
         return null;
       }
     },

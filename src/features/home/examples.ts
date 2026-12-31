@@ -78,3 +78,26 @@ export function exampleActivity(today: CivilDate): ActivityWithLogs {
     logs: { count: 3, first: addYears(last, -2), last },
   };
 }
+
+/** A made-up routine for the first-run tour: a haircut every four weeks, last one 20 days ago, so it's due in 8. */
+export function exampleRoutine(today: CivilDate): ActivityWithLogs {
+  const last = addDays(today, -20);
+  const created = parseDate(addDays(today, -120));
+  const createdAt = new Date(created.year, created.month - 1, created.day, 12).toISOString();
+  return {
+    activity: {
+      id: 'example-haircut',
+      title: 'Haircut',
+      categoryId: 'personal',
+      icon: 'content_cut',
+      colour: 'sand',
+      targetInterval: { frequency: 'weekly', interval: 4 },
+      reminders: null,
+      isFavourite: false,
+      isArchived: false,
+      createdAt,
+      updatedAt: createdAt,
+    },
+    logs: { count: 4, first: addDays(today, -104), last },
+  };
+}

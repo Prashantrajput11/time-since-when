@@ -13,10 +13,12 @@ import { SectionHeader } from '@/components/section-header';
 import { SegmentedControl } from '@/components/segmented-control';
 import { ACCENT_KEYS, type AccentKey, type AppearancePreference, type IconName } from '@/domain/models';
 import { AccountSettings } from '@/features/backup/account-settings';
+import { ProSettings } from '@/features/pro/pro-settings';
 import { NotificationSettings } from '@/features/reminders/notification-settings';
 import { WidgetSettings } from '@/features/widgets/widget-settings';
 import { formatCount } from '@/lib/format-date';
 import { haptics } from '@/lib/haptics';
+import { PRIVACY_POLICY_URL } from '@/lib/links';
 import { useArchive, useBackupAccount, useCategories, usePreference, type WeekStart } from '@/services/database';
 import { accents, radii, spacing, useTheme } from '@/theme';
 
@@ -31,7 +33,6 @@ const WEEK_START_OPTIONS = [
   { value: 'sunday', label: 'Sunday' },
 ] as const satisfies readonly { value: WeekStart; label: string }[];
 
-const PRIVACY_POLICY_URL = 'https://prashantrajput11.github.io/days-tracker-privacy/';
 const FEEDBACK_EMAIL = 'prashanttanwar.work@gmail.com';
 const PACKAGE = Constants.expoConfig?.android?.package ?? 'com.prashantdev11.daystracker';
 const PLAY_URL = `https://play.google.com/store/apps/details?id=${PACKAGE}`;
@@ -86,6 +87,8 @@ export default function SettingsScreen() {
       titleLabel="Settings"
     >
       <AccountSettings />
+
+      <ProSettings />
 
       <View style={styles.section}>
         <SectionHeader title="Appearance" />

@@ -3,6 +3,7 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 import { isCivilDate, isValidRule, type RecurrenceRule } from '@/domain/calculations';
 import type { DayEvent, EventType } from '@/domain/models';
 
+import { ActiveLimitError, limitParams, UNDER_LIMIT_SQL } from './active-limit';
 import { newId } from './ids';
 import { isPaletteKey, parseJson, parseReminders } from './parse';
 
@@ -83,14 +84,20 @@ export async function getEvent(db: SQLiteDatabase, id: string): Promise<DayEvent
   return row ? rowToEvent(row) : null;
 }
 
-export async function createEvent(db: SQLiteDatabase, input: EventInput, now: Date = new Date()): Promise<string> {
+/** Throws `ActiveLimitError`, saving nothing, when there are already `activeLimit` active items. */
+export async function createEvent(
+  db: SQLiteDatabase,
+  input: EventInput,
+  now: Date = new Date(),
+  activeLimit: number | null = null,
+): Promise<string> {
   checkInput(input);
   const id = newId();
   const timestamp = now.toISOString();
-  await db.runAsync(
+  const result = await db.runAsync(
     `INSERT INTO events (id, title, type, category_id, event_date, icon, colour, cover_image_uri,
        recurrence_rule, reminder_settings, is_favourite, is_archived, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)`,
+     SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ? WHERE ${UNDER_LIMIT_SQL}`,
     id,
     input.title.trim(),
     input.type,
@@ -104,7 +111,9 @@ export async function createEvent(db: SQLiteDatabase, input: EventInput, now: Da
     input.isFavourite ? 1 : 0,
     timestamp,
     timestamp,
+    ...limitParams(activeLimit),
   );
+  if (result.changes === 0 && activeLimit !== null) throw new ActiveLimitError(activeLimit);
   return id;
 }
 
@@ -133,9 +142,23 @@ export async function setEventFavourite(db: SQLiteDatabase, id: string, isFavour
   await db.runAsync('UPDATE events SET is_favourite = ?, updated_at = ? WHERE id = ?', isFavourite ? 1 : 0, now.toISOString(), id);
 }
 
-/** Archived events leave Home, the calendar and search, and come back with `archived = false`. */
-export async function setEventArchived(db: SQLiteDatabase, id: string, archived: boolean, now: Date = new Date()) {
-  await db.runAsync('UPDATE events SET is_archived = ?, updated_at = ? WHERE id = ?', archived ? 1 : 0, now.toISOString(), id);
+/**
+ * Archived events leave Home, the calendar and search, and come back with
+ * `archived = false`, which throws `ActiveLimitError`, changing nothing, when
+ * there are already `activeLimit` active items.
+ */
+export async function setEventArchived(db: SQLiteDatabase, id: string, archived: boolean, now: Date = new Date(), activeLimit: number | null = null) {
+  if (archived) {
+    await db.runAsync('UPDATE events SET is_archived = 1, updated_at = ? WHERE id = ?', now.toISOString(), id);
+    return;
+  }
+  const result = await db.runAsync(
+    `UPDATE events SET is_archived = 0, updated_at = ? WHERE id = ? AND (is_archived = 0 OR ${UNDER_LIMIT_SQL})`,
+    now.toISOString(),
+    id,
+    ...limitParams(activeLimit),
+  );
+  if (result.changes === 0 && activeLimit !== null && (await getEvent(db, id))) throw new ActiveLimitError(activeLimit);
 }
 
 /** Archived events, most recently archived first. */

@@ -30,6 +30,8 @@ import {
 import { defaultLook } from '@/features/common/look';
 import { LookSheet } from '@/features/common/look-pickers';
 import { eventDraftFromIdea, type EventIdea } from '@/features/ideas/ideas';
+import { useLimitAlert } from '@/features/pro/limit-alert';
+import { usePro } from '@/features/pro/pro-provider';
 import { ReminderField } from '@/features/reminders/reminder-field';
 import { useToday } from '@/hooks/use-today';
 import { formatCount, formatFullDate, formatRelative } from '@/lib/format-date';
@@ -62,10 +64,17 @@ interface EventFormProps {
   /** When creating: the ready-made idea to start from. */
   idea?: EventIdea;
   categories: readonly Category[];
+  /**
+   * When creating inside the first-run tour: told the new id once it's saved, then
+   * the form closes back to the tour instead of opening the new item.
+   */
+  onCreated?: (id: string) => Promise<void>;
 }
 
-export function EventForm({ original, initialType = 'countdown', idea, categories }: EventFormProps) {
+export function EventForm({ original, initialType = 'countdown', idea, categories, onCreated }: EventFormProps) {
   const db = useSQLiteContext();
+  const { activeLimit } = usePro();
+  const limitAlert = useLimitAlert();
   const router = useRouter();
   const today = useToday();
 
@@ -92,15 +101,16 @@ export function EventForm({ original, initialType = 'countdown', idea, categorie
   useDiscardGuard(dirty && savedId === null);
 
   // Leave only after the saved state has rendered, so the guard above lets us go.
+  const backToTour = onCreated !== undefined;
   useEffect(() => {
     if (savedId === null) return;
-    if (original) router.back();
+    if (original || backToTour) router.back();
     else {
       // Back from the new item should go Home, not to the list of ideas.
       if (idea) router.dismissAll();
       router[idea ? 'push' : 'replace']({ pathname: '/event/[id]', params: { id: savedId } });
     }
-  }, [savedId, original, idea, router]);
+  }, [savedId, original, idea, backToTour, router]);
 
   const lookFor = (type: EventType, categoryId: string | null) =>
     lookTouched ? {} : defaultLook(type, categories.find((c) => c.id === categoryId));
@@ -122,15 +132,17 @@ export function EventForm({ original, initialType = 'countdown', idea, categorie
         if (original.coverImageUri && original.coverImageUri !== cover) deleteCoverImage(original.coverImageUri);
         setSavedId(original.id);
       } else {
-        const id = await createEvent(db, input);
+        const id = await createEvent(db, input, new Date(), activeLimit);
         // An idea's reminders are already on, so the switch that normally asks was never touched.
         if (idea && input.reminders) await requestNotificationPermission().catch(() => {});
+        // Saved already: the tour noting it may fail without losing the day (it finds the day by itself).
+        await onCreated?.(id).catch(() => {});
         setSavedId(id);
       }
     } catch (error) {
       deleteCoverImage(storedCover);
       setSaving(false);
-      Alert.alert('Couldn’t save', error instanceof Error ? error.message : 'Please try again.');
+      if (!limitAlert(error)) Alert.alert('Couldn’t save', error instanceof Error ? error.message : 'Please try again.');
     }
   };
 

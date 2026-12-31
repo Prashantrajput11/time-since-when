@@ -1,6 +1,6 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 
-import { applyMerge, listCategories, readBackupData, type BackupAccount } from '@/services/database';
+import { applyMerge, getInstallKindSync, grantLegacyUnlimited, listCategories, readBackupData, type BackupAccount } from '@/services/database';
 import type { Drive, DriveFile } from '@/services/google';
 
 import { BackupFileError, coverNameOf, encodeBackup, readBackup } from './backup-file';
@@ -68,7 +68,7 @@ export async function backUp(context: Context, account: BackupAccount, now: Date
   }
   const dataName = `${DATA_PREFIX}${phone.installId}.json`;
   const own = files.find(({ name }) => name === dataName);
-  await context.drive.writeText(dataName, encodeBackup(data, { at: now.toISOString(), appVersion: phone.appVersion }), own?.id);
+  await context.drive.writeText(dataName, encodeBackup(data, { at: now.toISOString(), appVersion: phone.appVersion, legacyUnlimited: getInstallKindSync(db)?.legacyUnlimited ?? null }), own?.id);
 
   await tidy(context, files, own, read, used);
   return { account: { ...done, lastBackupAt: now.toISOString(), fingerprint }, restored: plans };
@@ -109,6 +109,8 @@ async function restore({ db, drive, phone }: Context): Promise<{ plans: MergePla
       console.warn('Skipped a damaged backup', file.name);
       continue;
     }
+    // Free of the limit there means free of it here: restoring never takes that away, and never adds Pro.
+    if (backup.legacyUnlimited !== false) await grantLegacyUnlimited(db);
     const current = await readBackupData(db);
     const plan = planMerge(backup.data, current, await listCategories(db));
     read.push(file);

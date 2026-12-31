@@ -3,6 +3,7 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 import { isCivilDate, isValidTarget, type CivilDate, type LogSummary, type TargetInterval } from '@/domain/calculations';
 import type { Activity, ActivityOccurrence } from '@/domain/models';
 
+import { ActiveLimitError, limitParams, UNDER_LIMIT_SQL } from './active-limit';
 import { newId } from './ids';
 import { isPaletteKey, parseJson, parseReminders } from './parse';
 
@@ -156,22 +157,26 @@ async function insertOccurrence(db: SQLiteDatabase, activityId: string, input: O
   return id;
 }
 
-/** Creates the activity and, when given, its first log, together. */
+/**
+ * Creates the activity and, when given, its first log, together. Throws
+ * `ActiveLimitError`, saving nothing, when there are already `activeLimit` active items.
+ */
 export async function createActivity(
   db: SQLiteDatabase,
   input: ActivityInput,
   firstLog: OccurrenceInput | null = null,
   now: Date = new Date(),
+  activeLimit: number | null = null,
 ): Promise<string> {
   checkActivity(input);
   const log = firstLog ? cleanOccurrence(firstLog) : null;
   const id = newId();
   const timestamp = now.toISOString();
   await db.withTransactionAsync(async () => {
-    await db.runAsync(
+    const result = await db.runAsync(
       `INSERT INTO activities (id, title, category_id, icon, colour, target_interval, reminder_settings,
          is_favourite, is_archived, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)`,
+       SELECT ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ? WHERE ${UNDER_LIMIT_SQL}`,
       id,
       input.title.trim(),
       input.categoryId,
@@ -182,7 +187,9 @@ export async function createActivity(
       input.isFavourite ? 1 : 0,
       timestamp,
       timestamp,
+      ...limitParams(activeLimit),
     );
+    if (result.changes === 0 && activeLimit !== null) throw new ActiveLimitError(activeLimit);
     if (log) await insertOccurrence(db, id, log, timestamp);
   });
   return id;
@@ -210,9 +217,29 @@ export async function setActivityFavourite(db: SQLiteDatabase, id: string, isFav
   await db.runAsync('UPDATE activities SET is_favourite = ?, updated_at = ? WHERE id = ?', isFavourite ? 1 : 0, now.toISOString(), id);
 }
 
-/** Archived activities leave Home, the calendar and search, and come back with `archived = false`. */
-export async function setActivityArchived(db: SQLiteDatabase, id: string, archived: boolean, now: Date = new Date()) {
-  await db.runAsync('UPDATE activities SET is_archived = ?, updated_at = ? WHERE id = ?', archived ? 1 : 0, now.toISOString(), id);
+/**
+ * Archived activities leave Home, the calendar and search, and come back with
+ * `archived = false`, which throws `ActiveLimitError`, changing nothing, when
+ * there are already `activeLimit` active items.
+ */
+export async function setActivityArchived(
+  db: SQLiteDatabase,
+  id: string,
+  archived: boolean,
+  now: Date = new Date(),
+  activeLimit: number | null = null,
+) {
+  if (archived) {
+    await db.runAsync('UPDATE activities SET is_archived = 1, updated_at = ? WHERE id = ?', now.toISOString(), id);
+    return;
+  }
+  const result = await db.runAsync(
+    `UPDATE activities SET is_archived = 0, updated_at = ? WHERE id = ? AND (is_archived = 0 OR ${UNDER_LIMIT_SQL})`,
+    now.toISOString(),
+    id,
+    ...limitParams(activeLimit),
+  );
+  if (result.changes === 0 && activeLimit !== null && (await getActivity(db, id))) throw new ActiveLimitError(activeLimit);
 }
 
 /** Logs from `from` to `to` (inclusive) of activities that aren't archived, oldest first: for the calendar. */

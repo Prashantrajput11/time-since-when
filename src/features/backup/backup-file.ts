@@ -38,13 +38,28 @@ export function coverNameOf(uri: string | null): string | null {
   return /^[\w-]{1,80}\.(jpg|jpeg|png|webp|heic)$/.test(name) ? name : null;
 }
 
-export function encodeBackup(data: BackupData, made: { at: Timestamp; appVersion: string }): string {
+/**
+ * `legacyUnlimited` says whether the installation is free of the active-item
+ * limit; null, before the limit is on, leaves it out, and a backup without it
+ * counts as made before the limit. Older apps ignore it.
+ */
+export function encodeBackup(data: BackupData, made: { at: Timestamp; appVersion: string; legacyUnlimited?: boolean | null }): string {
   const events = data.events.map((event) => ({ ...event, coverImageUri: coverNameOf(event.coverImageUri) }));
-  return JSON.stringify({ format: FORMAT, version: BACKUP_VERSION, exportedAt: made.at, appVersion: made.appVersion, data: { ...data, events } });
+  const legacy = typeof made.legacyUnlimited === 'boolean' ? { legacyUnlimited: made.legacyUnlimited } : {};
+  return JSON.stringify({
+    format: FORMAT,
+    version: BACKUP_VERSION,
+    exportedAt: made.at,
+    appVersion: made.appVersion,
+    ...legacy,
+    data: { ...data, events },
+  });
 }
 
 export interface ReadBackup {
   exportedAt: Timestamp;
+  /** Whether the installation that made it is free of the limit; null when made before the limit, so free of it too. */
+  legacyUnlimited: boolean | null;
   /** Checked: only valid rows. An event's `coverImageUri` is a file name. */
   data: BackupData;
   /** Rows left out because they couldn't be read. */
@@ -70,6 +85,7 @@ export function readBackup(text: string): ReadBackup {
 
   return {
     exportedAt,
+    legacyUnlimited: typeof contents.legacyUnlimited === 'boolean' ? contents.legacyUnlimited : null,
     data: {
       categories: rows(data.categories, readCategory),
       events: rows(data.events, readEvent),

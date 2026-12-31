@@ -1,5 +1,6 @@
+import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { AppState, StyleSheet, View } from 'react-native';
+import { AppState, Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/app-text';
 import { Card } from '@/components/card';
@@ -44,6 +45,7 @@ function usePlacedWidgets(): PlacedWidgets | null {
 }
 
 function WidgetSettingsCard() {
+  const router = useRouter();
   const { colors } = useTheme();
   const placed = usePlacedWidgets();
   const [canPin] = useState(canPinWidgets);
@@ -58,6 +60,24 @@ function WidgetSettingsCard() {
     <View style={styles.section}>
       <SectionHeader title="Home screen widgets" />
       <Card style={styles.card}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Widget Studio. Every design, previewed with your days"
+          onPress={() => router.push('/widgets')}
+          style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+        >
+          <View style={styles.label}>
+            <Icon name="palette" color={colors.textSecondary} size={22} />
+            <View style={styles.flex}>
+              <AppText variant="title">Widget Studio</AppText>
+              <AppText variant="caption" tone="secondary">
+                Every design, previewed with your days
+              </AppText>
+            </View>
+          </View>
+          <Icon name="chevron_right" color={colors.textTertiary} size={22} />
+        </Pressable>
+        <View style={[styles.divider, { backgroundColor: colors.border }]} />
         {SIZES.map(({ size, label, caption, icon }, index) => {
           const count = placed?.[size] ?? 0;
           const status = count === 0 ? caption : `${caption} · ${formatCount(count)} on your home screen`;
@@ -121,5 +141,8 @@ const styles = StyleSheet.create({
   },
   divider: {
     height: StyleSheet.hairlineWidth,
+  },
+  pressed: {
+    opacity: 0.6,
   },
 });

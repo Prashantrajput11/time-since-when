@@ -8,9 +8,12 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -21,11 +24,15 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -52,7 +59,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -60,8 +70,10 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
 
 /**
  * Chooses what one widget shows and how it looks. The home screen opens it when a
@@ -83,8 +95,15 @@ class WidgetConfigActivity : ComponentActivity() {
 
     val snapshot = WidgetStore.snapshot(this)
     val views = snapshot?.let { sortedViews(it, CivilDay.today(), AndroidWords()) }.orEmpty()
-    val initial = WidgetStore.config(this, appWidgetId)
+    // A widget being added starts with the design chosen in the app (Add to home screen), or the default.
+    val initial =
+      if (WidgetStore.hasConfig(this, appWidgetId)) {
+        WidgetStore.config(this, appWidgetId)
+      } else {
+        WidgetStore.pending(this, size) ?: WidgetConfig(style = WidgetStyle.DEFAULT_NEW)
+      }
     val accent = snapshot?.accent ?: Paper.accent
+    val access = snapshot?.access ?: WidgetAccess.NONE
 
     setContent {
       ConfigTheme(accent) {
@@ -93,9 +112,12 @@ class WidgetConfigActivity : ComponentActivity() {
           views = views,
           hasSnapshot = snapshot != null,
           initial = initial,
+          pro = hasPro(access, System.currentTimeMillis()),
+          proOffered = access.offered,
           onSave = { config -> save(size, config) },
           onCancel = ::finish,
           onOpenApp = ::openApp,
+          onGetPro = { openLink(snapshot?.proLink) },
         )
       }
     }
@@ -105,6 +127,7 @@ class WidgetConfigActivity : ComponentActivity() {
 
   private fun save(size: WidgetSize, config: WidgetConfig) {
     WidgetStore.saveConfig(this, appWidgetId, config)
+    WidgetStore.clearPending(this, size)
     val context = applicationContext
     val id = appWidgetId
     WidgetUpdater.launch {
@@ -117,6 +140,20 @@ class WidgetConfigActivity : ComponentActivity() {
 
   private fun openApp() {
     packageManager.getLaunchIntentForPackage(packageName)?.let(::startActivity)
+    finish()
+  }
+
+  /** Days Tracker Pro in the app. A widget that was being added isn't kept: it can be added again after. */
+  private fun openLink(link: String?) {
+    if (link == null) return openApp()
+    runCatching {
+      startActivity(
+        Intent(Intent.ACTION_VIEW, Uri.parse(link))
+          .setPackage(packageName)
+          .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+      )
+    }
+      .onFailure { return openApp() }
     finish()
   }
 
@@ -170,9 +207,12 @@ private fun ConfigScreen(
   views: List<ItemView>,
   hasSnapshot: Boolean,
   initial: WidgetConfig,
+  pro: Boolean,
+  proOffered: Boolean,
   onSave: (WidgetConfig) -> Unit,
   onCancel: () -> Unit,
   onOpenApp: () -> Unit,
+  onGetPro: () -> Unit,
 ) {
   val keys = views.map { it.item.key }
   var automatic by rememberSaveable { mutableStateOf(initial.isAutomatic || views.isEmpty()) }
@@ -181,8 +221,13 @@ private fun ConfigScreen(
   var theme by rememberSaveable { mutableStateOf(initial.theme) }
   var background by rememberSaveable { mutableStateOf(initial.background) }
   var layout by rememberSaveable { mutableStateOf(initial.layout) }
-  val canSave = automatic || chosen.isNotEmpty()
+  var style by rememberSaveable { mutableStateOf(initial.style) }
+  val locked = style.isPro && !pro
+  val canSave = (automatic || chosen.isNotEmpty()) && !locked
   val colours = MaterialTheme.colorScheme
+  val config = WidgetConfig(keys = if (automatic) emptyList() else chosen, theme = theme, background = background, layout = layout, style = style)
+  // New designs first, the original look last; Pro ones only once Pro is on sale (and whatever this widget already has).
+  val designs = (WidgetStyle.offered(proOffered) + style).distinct().sortedBy { it == WidgetStyle.LEGACY }
 
   Column(
     modifier = Modifier
@@ -205,6 +250,44 @@ private fun ConfigScreen(
             color = colours.onBackground,
           )
           Text(sizeLines.getValue(size), style = TextStyle(fontSize = 15.sp), color = colours.onSurfaceVariant)
+        }
+      }
+
+      item { Preview(size, config, scale = 1f) }
+
+      item { SectionTitle("Design") }
+      item {
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(vertical = 4.dp)) {
+          items(designs, key = { it.id }) { design ->
+            DesignCard(
+              design = design,
+              size = size,
+              config = config.copy(style = design),
+              selected = design == style,
+              locked = design.isPro && !pro,
+              onClick = { style = design },
+            )
+          }
+        }
+      }
+      item {
+        Text(
+          "${style.label}: ${style.description}",
+          style = TextStyle(fontSize = 14.sp),
+          color = colours.onSurfaceVariant,
+        )
+      }
+      if (locked) {
+        item {
+          Card {
+            Text("Part of Days Tracker Pro", style = TextStyle(fontFamily = serif, fontSize = 18.sp, fontWeight = FontWeight.Medium))
+            Text(
+              "You can look at ${style.label} here. To use it, get Pro in the app, then come back and choose it again.",
+              style = TextStyle(fontSize = 14.sp),
+              color = colours.onSurfaceVariant,
+            )
+            OutlinedButton(onClick = onGetPro) { Text("Get Pro") }
+          }
         }
       }
 
@@ -279,12 +362,15 @@ private fun ConfigScreen(
             value = theme,
             onChange = { theme = it },
           )
-          OptionGroup(
-            label = "Background",
-            options = listOf(WidgetBackground.PAPER to "Paper", WidgetBackground.COLOUR to "Colour", WidgetBackground.CLEAR to "See-through"),
-            value = background,
-            onChange = { background = it },
-          )
+          // Designs with their own body ignore it on the small widget, where they fill it.
+          if (style.usesBackground || size != WidgetSize.SMALL) {
+            OptionGroup(
+              label = "Background",
+              options = listOf(WidgetBackground.PAPER to "Paper", WidgetBackground.COLOUR to "Colour", WidgetBackground.CLEAR to "See-through"),
+              value = background,
+              onChange = { background = it },
+            )
+          }
           OptionGroup(
             label = "Layout",
             options = listOf(WidgetLayout.DETAILED to "Detailed", WidgetLayout.COMPACT to "Compact"),
@@ -303,12 +389,80 @@ private fun ConfigScreen(
       TextButton(onClick = onCancel, modifier = Modifier.heightIn(min = 48.dp)) { Text("Cancel") }
       Spacer(Modifier.weight(1f))
       Button(
-        onClick = { onSave(WidgetConfig(keys = if (automatic) emptyList() else chosen, theme = theme, background = background, layout = layout)) },
+        onClick = { onSave(config) },
         enabled = canSave,
         modifier = Modifier.heightIn(min = 48.dp),
       ) {
         Text("Save")
       }
+    }
+  }
+}
+
+/** A widget's size on a typical home screen, for previews. */
+private fun previewSize(size: WidgetSize): Pair<Dp, Dp> =
+  when (size) {
+    WidgetSize.SMALL -> 150.dp to 150.dp
+    WidgetSize.MEDIUM -> 300.dp to 146.dp
+    WidgetSize.LARGE -> 300.dp to 300.dp
+  }
+
+/** The widget as it will look, drawn by the widget's own code at its real size, then shrunk by [scale]. */
+@Composable
+private fun Preview(size: WidgetSize, config: WidgetConfig, scale: Float, modifier: Modifier = Modifier) {
+  val (width, height) = previewSize(size)
+  Row(modifier = modifier.fillMaxWidth(), horizontalArrangement = if (scale < 1f) Arrangement.Start else Arrangement.Center) {
+    Box(modifier = Modifier.size(width * scale, height * scale).clearAndSetSemantics {}) {
+      AndroidView(
+        factory = { WidgetPreviewHost(it) },
+        update = { it.show(size, config) },
+        onRelease = { it.dispose() },
+        modifier = Modifier
+          .wrapContentSize(Alignment.TopStart, unbounded = true)
+          .requiredSize(width, height)
+          .graphicsLayer {
+            scaleX = scale
+            scaleY = scale
+            transformOrigin = TransformOrigin(0f, 0f)
+          },
+      )
+    }
+  }
+}
+
+@Composable
+private fun DesignCard(design: WidgetStyle, size: WidgetSize, config: WidgetConfig, selected: Boolean, locked: Boolean, onClick: () -> Unit) {
+  val colours = MaterialTheme.colorScheme
+  val scale = if (size == WidgetSize.SMALL) 0.72f else 0.5f
+  Column(
+    modifier = Modifier
+      .width(previewSize(size).first * scale + 16.dp)
+      .border(
+        if (selected) BorderStroke(2.dp, colours.primary) else BorderStroke(1.dp, colours.outlineVariant),
+        RoundedCornerShape(20.dp),
+      )
+      .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+      .padding(8.dp),
+    verticalArrangement = Arrangement.spacedBy(6.dp),
+  ) {
+    Preview(size, config, scale)
+    Row(verticalAlignment = Alignment.CenterVertically) {
+      Text(
+        design.label,
+        modifier = Modifier.weight(1f),
+        style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.Medium),
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+      )
+      Text(
+        when {
+          !design.isPro -> "Free"
+          locked -> "Pro"
+          else -> "Pro ✓"
+        },
+        style = TextStyle(fontSize = 12.sp, fontWeight = FontWeight.Medium),
+        color = if (design.isPro) colours.primary else colours.onSurfaceVariant,
+      )
     }
   }
 }

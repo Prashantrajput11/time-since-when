@@ -4,12 +4,14 @@ import { DMSans_600SemiBold } from '@expo-google-fonts/dm-sans/600SemiBold';
 import { useFonts } from 'expo-font';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider as NavigationThemeProvider, type ErrorBoundaryProps } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
-import { SQLiteProvider } from 'expo-sqlite';
+import { SQLiteProvider, type SQLiteDatabase } from 'expo-sqlite';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { Pressable, StyleSheet, Text, useColorScheme, View } from 'react-native';
 
 import { BackupSync } from '@/features/backup/backup-sync';
+import { PRO_LAUNCHED } from '@/features/pro/config';
+import { ProProvider } from '@/features/pro/pro-provider';
 import { ReminderSync, useReminderTaps } from '@/features/reminders/use-reminders';
 import { WidgetSync } from '@/features/widgets/widget-sync';
 import { DATABASE_NAME, initDatabase } from '@/services/database';
@@ -23,6 +25,9 @@ configureNotifications();
 export const unstable_settings = { anchor: '(tabs)' };
 
 const DATABASE_OPTIONS = { enableChangeListener: true };
+
+/** Sorts installations into old and new only once the free limit is on, so every build before it counts as old. */
+const openDatabase = (db: SQLiteDatabase) => initDatabase(db, { decideInstallKind: PRO_LAUNCHED });
 
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
@@ -39,9 +44,11 @@ export default function RootLayout() {
 
   return (
     // Renders nothing (the splash screen stays up) until the database is open and migrated.
-    <SQLiteProvider databaseName={DATABASE_NAME} options={DATABASE_OPTIONS} onInit={initDatabase}>
+    <SQLiteProvider databaseName={DATABASE_NAME} options={DATABASE_OPTIONS} onInit={openDatabase}>
       <ThemeProvider>
-        <RootNavigator />
+        <ProProvider>
+          <RootNavigator />
+        </ProProvider>
       </ThemeProvider>
     </SQLiteProvider>
   );
@@ -89,6 +96,9 @@ function RootNavigator() {
         <Stack.Screen name="categories" />
         <Stack.Screen name="category/new" options={{ animation: 'slide_from_bottom' }} />
         <Stack.Screen name="category/[id]" options={{ animation: 'slide_from_bottom' }} />
+        <Stack.Screen name="widgets" />
+        <Stack.Screen name="pro" options={{ animation: 'slide_from_bottom' }} />
+        <Stack.Screen name="onboarding" options={{ animation: 'fade', gestureEnabled: false }} />
       </Stack>
     </NavigationThemeProvider>
   );

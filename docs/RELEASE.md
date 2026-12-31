@@ -55,6 +55,10 @@ You don't need to edit any path. [plugins/with-release-signing.js](../plugins/wi
 5. **Upload:** Play Console → Days Tracker → Test and release → Production → Create new release. Upload the `.aab`, write the release notes, then Next → Save → Publishing overview → Send changes for review.
 6. **Tidy up:** commit the version bump and push. Delete `android/`, which is generated and git-ignored, or leave it: the next `prebuild --clean` replaces it.
 
+## Releasing 2.0 (Days Tracker Pro)
+
+2.0 adds native code (the purchases SDK, the new widgets, the launch mode), so it ships as a new bundle, never over the air. Before the steps above, go through [PRO_SETUP.md](PRO_SETUP.md): the Play products, RevenueCat, the key in `.env.local`, `PRO_LAUNCHED`, the Terms link, Data safety and the phone tests.
+
 ## Over-the-air updates
 
 From version code 4, the app checks Expo's update service when it opens. A new update downloads in the background and is used the next time the app opens. Version code 3 and earlier never get updates.

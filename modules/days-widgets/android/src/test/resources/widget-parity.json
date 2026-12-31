@@ -1,0 +1,55 @@
+{
+  "about": "Read by src/features/widgets/__tests__/widget-parity.test.ts and WidgetParityTest.kt, so the app and the widgets agree on the designs, on Pro and on progress. Items are in the snapshot's format (widget-snapshot.ts).",
+  "styles": [
+    { "id": "legacy", "name": "Original", "tier": "free", "usesBackground": true },
+    { "id": "calendar_classic", "name": "Calendar Classic", "tier": "free", "usesBackground": true },
+    { "id": "minimal", "name": "Minimal", "tier": "free", "usesBackground": true },
+    { "id": "retro_flip", "name": "Retro Flip", "tier": "pro", "usesBackground": true },
+    { "id": "orbit", "name": "Orbit", "tier": "pro", "usesBackground": true },
+    { "id": "memories", "name": "Memories", "tier": "pro", "usesBackground": false },
+    { "id": "ticket", "name": "Ticket", "tier": "pro", "usesBackground": false },
+    { "id": "digital_lcd", "name": "Digital LCD", "tier": "pro", "usesBackground": false },
+    { "id": "journey", "name": "Journey", "tier": "pro", "usesBackground": true }
+  ],
+  "fallback": "calendar_classic",
+  "defaultNew": "calendar_classic",
+  "effectiveStyle": [
+    { "preferred": null, "pro": false, "expected": "legacy" },
+    { "preferred": "legacy", "pro": true, "expected": "legacy" },
+    { "preferred": "minimal", "pro": false, "expected": "minimal" },
+    { "preferred": "calendar_classic", "pro": false, "expected": "calendar_classic" },
+    { "preferred": "orbit", "pro": false, "expected": "calendar_classic" },
+    { "preferred": "orbit", "pro": true, "expected": "orbit" },
+    { "preferred": "memories", "pro": false, "expected": "calendar_classic" },
+    { "preferred": "journey", "pro": true, "expected": "journey" },
+    { "preferred": "a_design_from_a_newer_app", "pro": true, "expected": "legacy" },
+    { "preferred": "", "pro": false, "expected": "legacy" }
+  ],
+  "access": [
+    { "name": "no Pro", "access": { "offered": true, "plan": null, "checkedAt": null, "expiresAt": null }, "now": 1800000000000, "expected": false },
+    { "name": "lifetime, whatever the clock says", "access": { "offered": true, "plan": "lifetime", "checkedAt": null, "expiresAt": null }, "now": 0, "expected": true },
+    { "name": "subscription, just checked", "access": { "offered": true, "plan": "subscription", "checkedAt": 1800000000000, "expiresAt": 1802592000000 }, "now": 1800000000000, "expected": true },
+    { "name": "subscription, run out but within the 72 hours", "access": { "offered": true, "plan": "subscription", "checkedAt": 1800000000000, "expiresAt": 1802592000000 }, "now": 1802851199999, "expected": true },
+    { "name": "subscription, 72 hours after it ran out", "access": { "offered": true, "plan": "subscription", "checkedAt": 1800000000000, "expiresAt": 1802592000000 }, "now": 1802851200000, "expected": false },
+    { "name": "subscription, clock an hour behind the check", "access": { "offered": true, "plan": "subscription", "checkedAt": 1800000000000, "expiresAt": 1802592000000 }, "now": 1799996400000, "expected": true },
+    { "name": "subscription, clock gone back further", "access": { "offered": true, "plan": "subscription", "checkedAt": 1800000000000, "expiresAt": 1802592000000 }, "now": 1799996399999, "expected": false }
+  ],
+  "progress": [
+    { "name": "since day: nothing to count towards", "today": "2026-12-11", "item": { "key": "event:us", "kind": "since", "title": "Together", "start": "2020-02-14" }, "expected": null },
+    { "name": "activity without a log", "today": "2026-12-11", "item": { "key": "activity:a", "kind": "activity", "title": "Dentist", "lastDone": null, "due": null }, "expected": null },
+    { "name": "activity without a target", "today": "2026-12-11", "item": { "key": "activity:b", "kind": "activity", "title": "Run", "lastDone": "2026-12-01", "due": null }, "expected": null },
+    { "name": "activity on its way", "today": "2026-12-11", "item": { "key": "activity:c", "kind": "activity", "title": "Haircut", "lastDone": "2026-11-17", "due": "2026-12-15" }, "expected": 0.8571428571428571 },
+    { "name": "activity overdue stays full", "today": "2026-12-11", "item": { "key": "activity:d", "kind": "activity", "title": "Plants", "lastDone": "2026-11-01", "due": "2026-11-29" }, "expected": 1 },
+    { "name": "activity logged today", "today": "2026-12-11", "item": { "key": "activity:e", "kind": "activity", "title": "Plants", "lastDone": "2026-12-11", "due": "2026-12-18" }, "expected": 0 },
+    { "name": "activity logged on a later day", "today": "2026-12-11", "item": { "key": "activity:f", "kind": "activity", "title": "Plants", "lastDone": "2026-12-13", "due": "2026-12-20" }, "expected": 0 },
+    { "name": "one-off countdown, halfway", "today": "2026-12-11", "item": { "key": "event:a", "kind": "countdown", "title": "Trip", "dates": ["2026-12-21"], "last": null, "more": false, "createdOn": "2026-12-01" }, "expected": 0.5 },
+    { "name": "one-off countdown on the day it was added", "today": "2026-12-11", "item": { "key": "event:b", "kind": "countdown", "title": "Trip", "dates": ["2026-12-25"], "last": null, "more": false, "createdOn": "2026-12-11" }, "expected": null },
+    { "name": "countdown on its day", "today": "2026-12-11", "item": { "key": "event:c", "kind": "countdown", "title": "Party", "dates": ["2026-12-11"], "last": null, "more": false, "createdOn": "2026-12-01" }, "expected": 1 },
+    { "name": "countdown done", "today": "2026-12-11", "item": { "key": "event:d", "kind": "countdown", "title": "Exam", "dates": [], "last": "2026-12-01", "more": false, "createdOn": "2026-11-01" }, "expected": null },
+    { "name": "yearly, from the last birthday", "today": "2026-12-11", "item": { "key": "event:e", "kind": "countdown", "title": "Mum", "dates": ["2027-03-04", "2028-03-04"], "last": "2026-03-04", "more": true, "repeat": "every year", "createdOn": "2025-06-01" }, "expected": 0.7726027397260274 },
+    { "name": "yearly, added after the last one", "today": "2026-12-11", "item": { "key": "event:f", "kind": "countdown", "title": "Mum", "dates": ["2027-03-04", "2028-03-04"], "last": "2026-03-04", "more": true, "repeat": "every year", "createdOn": "2026-06-01" }, "expected": 0.6992753623188406 },
+    { "name": "weekly, the snapshot a few days old", "today": "2026-12-11", "item": { "key": "event:g", "kind": "countdown", "title": "Swim", "dates": ["2026-12-08", "2026-12-15", "2026-12-22"], "last": "2026-12-01", "more": true, "repeat": "every week", "createdOn": "2026-11-01" }, "expected": 0.42857142857142855 },
+    { "name": "countdown from a version 1 snapshot, which has no added date", "today": "2026-12-11", "item": { "key": "event:h", "kind": "countdown", "title": "Trip", "dates": ["2026-12-21"], "last": null, "more": false }, "expected": null },
+    { "name": "countdown added after its date", "today": "2026-12-11", "item": { "key": "event:i", "kind": "countdown", "title": "Trip", "dates": ["2026-12-15"], "last": null, "more": false, "createdOn": "2026-12-20" }, "expected": null }
+  ]
+}

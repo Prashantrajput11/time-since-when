@@ -27,6 +27,8 @@ import {
 import { defaultLook } from '@/features/common/look';
 import { LookSheet } from '@/features/common/look-pickers';
 import { activityDraftFromIdea, type ActivityIdea } from '@/features/ideas/ideas';
+import { useLimitAlert } from '@/features/pro/limit-alert';
+import { usePro } from '@/features/pro/pro-provider';
 import { ReminderField } from '@/features/reminders/reminder-field';
 import { useToday } from '@/hooks/use-today';
 import { formatFullDate, formatRelative } from '@/lib/format-date';
@@ -55,10 +57,17 @@ interface ActivityFormProps {
   categories: readonly Category[];
   /** When editing: the latest log, which reminders count from. */
   lastDone?: CivilDate | null;
+  /**
+   * When creating inside the first-run tour: told the new id once it's saved, then
+   * the form closes back to the tour instead of opening the new item.
+   */
+  onCreated?: (id: string) => Promise<void>;
 }
 
-export function ActivityForm({ original, idea, categories, lastDone = null }: ActivityFormProps) {
+export function ActivityForm({ original, idea, categories, lastDone = null, onCreated }: ActivityFormProps) {
   const db = useSQLiteContext();
+  const { activeLimit } = usePro();
+  const limitAlert = useLimitAlert();
   const router = useRouter();
   const today = useToday();
 
@@ -86,15 +95,16 @@ export function ActivityForm({ original, idea, categories, lastDone = null }: Ac
   useDiscardGuard(dirty && savedId === null);
 
   // Leave only after the saved state has rendered, so the guard above lets us go.
+  const backToTour = onCreated !== undefined;
   useEffect(() => {
     if (savedId === null) return;
-    if (original) router.back();
+    if (original || backToTour) router.back();
     else {
       // Back from the new item should go Home, not to the list of ideas.
       if (idea) router.dismissAll();
       router[idea ? 'push' : 'replace']({ pathname: '/activity/[id]', params: { id: savedId } });
     }
-  }, [savedId, original, idea, router]);
+  }, [savedId, original, idea, backToTour, router]);
 
   const save = async () => {
     setAttempted(true);
@@ -106,14 +116,16 @@ export function ActivityForm({ original, idea, categories, lastDone = null }: Ac
         setSavedId(original.id);
       } else {
         const input = draftToActivityInput(draft);
-        const id = await createActivity(db, input, draftFirstLog(draft));
+        const id = await createActivity(db, input, draftFirstLog(draft), new Date(), activeLimit);
         // An idea's reminders are already on, so the switch that normally asks was never touched.
         if (idea && input.reminders) await requestNotificationPermission().catch(() => {});
+        // Saved already: the tour noting it may fail without losing the day (it finds the day by itself).
+        await onCreated?.(id).catch(() => {});
         setSavedId(id);
       }
     } catch (error) {
       setSaving(false);
-      Alert.alert('Couldn’t save', error instanceof Error ? error.message : 'Please try again.');
+      if (!limitAlert(error)) Alert.alert('Couldn’t save', error instanceof Error ? error.message : 'Please try again.');
     }
   };
 

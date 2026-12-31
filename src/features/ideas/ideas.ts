@@ -101,6 +101,15 @@ export const QUICK_STARTS: readonly Idea[] = QUICK_START_IDS.map((id) => {
   return idea;
 });
 
+/** The six in the first-run tour (docs/PRD-2.0.md §6): everyday days, nothing about health. */
+const TOUR_START_IDS = ['birthday', 'trip', 'rent', 'anniversary', 'haircut', 'plants'] as const;
+
+export const TOUR_STARTS: readonly Idea[] = TOUR_START_IDS.map((id) => {
+  const idea = ALL_IDEAS.find((candidate) => candidate.id === id);
+  if (!idea) throw new Error(`No idea called ${id}`);
+  return idea;
+});
+
 /** The form an idea opens, filled in. */
 export function ideaRoute(idea: Idea): Href {
   return idea.kind === 'activity'

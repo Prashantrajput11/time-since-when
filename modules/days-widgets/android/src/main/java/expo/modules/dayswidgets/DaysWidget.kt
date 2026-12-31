@@ -113,6 +113,10 @@ internal class WidgetContent(
   val slots: List<Slot>,
   val today: Long,
   val words: Words,
+  /** The design drawn: the one chosen, or the free fallback while Pro is off ([effectiveStyle]). */
+  val style: WidgetStyle = config.style,
+  /** A preview in a set-up screen: taps do nothing. */
+  val preview: Boolean = false,
 ) {
   companion object {
     fun load(context: Context, appWidgetId: Int, size: WidgetSize): WidgetContent {
@@ -121,7 +125,27 @@ internal class WidgetContent(
       val today = CivilDay.today()
       val words = AndroidWords()
       val slots = snapshot?.let { slotsFor(config, it, today, words, size.max) }.orEmpty()
-      return WidgetContent(size, appWidgetId, config, snapshot, slots, today, words)
+      val pro = snapshot?.let { hasPro(it.access, System.currentTimeMillis()) } ?: false
+      return WidgetContent(size, appWidgetId, config, snapshot, slots, today, words, effectiveStyle(config.style, pro))
+    }
+
+    /**
+     * How a widget would look with [config]: the chosen design even without Pro (anyone may
+     * look), and made-up days when there are none yet, so every design has something to show.
+     */
+    fun preview(context: Context, size: WidgetSize, config: WidgetConfig): WidgetContent {
+      val today = CivilDay.today()
+      val words = AndroidWords()
+      val stored = WidgetStore.snapshot(context)
+      val snapshot = stored?.takeIf { it.items.isNotEmpty() }?.let { s -> if (config.isAutomatic) s else s.withItems(config.keys) } ?: Samples.snapshot(today, stored)
+      val slots = slotsFor(config.copy(keys = config.keys.filter { key -> snapshot.items.any { it.key == key } }), snapshot, today, words, size.max)
+      return WidgetContent(size, AppWidgetManager.INVALID_APPWIDGET_ID, config, snapshot, slots, today, words, config.style, preview = true)
+    }
+
+    /** Only the picked items, so a preview with picks never shows made-up ones. */
+    private fun Snapshot.withItems(keys: List<String>): Snapshot {
+      val picked = items.filter { it.key in keys }
+      return if (picked.isEmpty()) this else Snapshot(picked, accent, newLink, proLink, access)
     }
   }
 }
@@ -156,7 +180,7 @@ internal object Paper {
 }
 
 /** The colours one widget uses, for its theme and background. */
-private class Ink(
+internal class Ink(
   /** A rounded shape for the background. */
   @DrawableRes val backgroundShape: Int,
   /** Its colour; null when the shape already has it (see-through, whose transparency a tint would lose). */
@@ -165,8 +189,8 @@ private class Ink(
   val secondary: ColorProvider,
   val number: ColorProvider,
   val divider: ColorProvider,
-  private val danger: ColorProvider,
-  private val theme: WidgetTheme,
+  val danger: ColorProvider,
+  val theme: WidgetTheme,
   private val fallbackDot: Shades<Int>,
 ) {
   /** The colour of an item's line: the danger colour when it's a warning. */
@@ -221,16 +245,19 @@ private class Ink(
       )
     }
 
-    private fun pick(theme: WidgetTheme, light: Int, dark: Int): ColorProvider =
-      when (theme) {
-        WidgetTheme.SYSTEM -> DayNightColorProvider(day = Color(light), night = Color(dark))
-        WidgetTheme.LIGHT -> ColorProvider(Color(light))
-        WidgetTheme.DARK -> ColorProvider(Color(dark))
-      }
+    private fun pick(theme: WidgetTheme, light: Int, dark: Int): ColorProvider = themed(theme, light, dark)
   }
 }
 
-private fun textStyle(
+/** A colour for the widget's theme: both shades when it follows the phone. */
+internal fun themed(theme: WidgetTheme, light: Int, dark: Int): ColorProvider =
+  when (theme) {
+    WidgetTheme.SYSTEM -> DayNightColorProvider(day = Color(light), night = Color(dark))
+    WidgetTheme.LIGHT -> ColorProvider(Color(light))
+    WidgetTheme.DARK -> ColorProvider(Color(dark))
+  }
+
+internal fun textStyle(
   color: ColorProvider,
   size: TextUnit,
   serif: Boolean = false,
@@ -245,10 +272,14 @@ private fun textStyle(
 )
 
 /** Opens an item (or the app) at its deep link. */
-private fun openLink(context: Context, link: String?): Action {
+internal fun openLink(context: Context, link: String?): Action {
   val intent =
     if (link != null) {
-      Intent(Intent.ACTION_VIEW, Uri.parse(link)).setPackage(context.packageName)
+      // The app's MainActivity is singleTop (plugins/with-single-top.js): reuse the running one, so a
+      // link never starts a second copy of the app over whatever screen is open.
+      Intent(Intent.ACTION_VIEW, Uri.parse(link))
+        .setPackage(context.packageName)
+        .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
     } else {
       context.packageManager.getLaunchIntentForPackage(context.packageName) ?: Intent()
     }
@@ -256,11 +287,15 @@ private fun openLink(context: Context, link: String?): Action {
 }
 
 /** Opens this widget's settings. */
-private fun openSettings(context: Context, appWidgetId: Int): Action =
+internal fun openSettings(context: Context, appWidgetId: Int): Action =
   actionStartActivity(WidgetConfigActivity.intent(context, appWidgetId))
 
+/** Taps a preview ignores; the real widget's otherwise. */
+internal fun GlanceModifier.tap(content: WidgetContent, action: Action): GlanceModifier =
+  if (content.preview) this else clickable(action)
+
 @Composable
-private fun WidgetBody(content: WidgetContent) {
+internal fun WidgetBody(content: WidgetContent) {
   val ink = Ink.of(content)
   Box(
     modifier = GlanceModifier
@@ -289,6 +324,7 @@ private fun WidgetBody(content: WidgetContent) {
         action = openLink(LocalContext.current, content.snapshot.newLink),
         ink = ink,
       )
+      content.style != WidgetStyle.LEGACY -> StyledBody(content, ink)
       else -> when (content.size) {
         WidgetSize.SMALL -> SmallWidget(content, content.slots.first(), ink)
         WidgetSize.MEDIUM -> MediumWidget(content, ink)
@@ -299,7 +335,7 @@ private fun WidgetBody(content: WidgetContent) {
 }
 
 @Composable
-private fun Message(title: String, body: String, action: Action, ink: Ink) {
+internal fun Message(title: String, body: String, action: Action, ink: Ink) {
   Column(
     modifier = GlanceModifier.fillMaxSize().padding(16.dp).clickable(action),
     verticalAlignment = Alignment.CenterVertically,
@@ -310,8 +346,8 @@ private fun Message(title: String, body: String, action: Action, ink: Ink) {
   }
 }
 
-private const val MISSING_TITLE = "No longer here"
-private const val MISSING_BODY = "It was deleted or archived. Tap to choose another."
+internal const val MISSING_TITLE = "No longer here"
+internal const val MISSING_BODY = "It was deleted or archived. Tap to choose another."
 
 @Composable
 private fun SmallWidget(content: WidgetContent, slot: Slot, ink: Ink) {
@@ -519,7 +555,7 @@ private fun DetailedRow(content: WidgetContent, slot: Slot, ink: Ink) {
 }
 
 @Composable
-private fun Dot(colour: ColorProvider) {
+internal fun Dot(colour: ColorProvider) {
   Image(
     provider = ImageProvider(R.drawable.days_widgets_dot),
     contentDescription = null,

@@ -1,4 +1,4 @@
-import { useRouter } from 'expo-router';
+import { Redirect, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, { FadeIn, FadeInDown, FadeOut, LayoutAnimationConfig, LinearTransition } from 'react-native-reanimated';
@@ -34,9 +34,11 @@ import { buildHomeList, homeSections, type HomeFilter, type HomeItem } from '@/f
 import { HomeOptionsSheet, SORT_OPTIONS } from '@/features/home/home-options-sheet';
 import { HomeTabs } from '@/features/home/home-tabs';
 import { QuickStarts } from '@/features/home/quick-starts';
+import { needsTour } from '@/features/onboarding/onboarding-flow';
+import { StudioIntroCard } from '@/features/widgets/studio-intro-card';
 import { useToday } from '@/hooks/use-today';
 import { formatLongDate, formatMonthName, formatWeekday } from '@/lib/format-date';
-import { useActivities, useCategories, useEvents, usePreference } from '@/services/database';
+import { useActivities, useCategories, useEvents, useOnboarding, usePreference, type OnboardingState } from '@/services/database';
 import { radii, screenPadding, spacing, useTheme } from '@/theme';
 
 /** Between the two columns of pages. */
@@ -73,7 +75,14 @@ function useCountUpToday(today: CivilDate, ready: boolean) {
   return ready && countUp;
 }
 
+/** A new installation starts with the first-run tour; everyone else, and the tour once it ends, gets Home. */
 export default function HomeScreen() {
+  const onboarding = useOnboarding();
+  if (needsTour(onboarding)) return <Redirect href="/onboarding" />;
+  return <HomeContent onboarding={onboarding.status} />;
+}
+
+function HomeContent({ onboarding }: { onboarding: OnboardingState['status'] }) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { colors, accent } = useTheme();
@@ -221,6 +230,7 @@ export default function HomeScreen() {
         ) : (
           <>
             <BackupNoticeCard items={list.stats.upcoming + list.stats.since + list.stats.activities} />
+            {onboarding === 'existing' ? <StudioIntroCard /> : null}
             <HomeTabs value={filter} stats={list.stats} onChange={setFilter} />
             {changed ? (
               <View style={styles.activeRow}>

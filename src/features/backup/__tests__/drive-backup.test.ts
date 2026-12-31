@@ -15,6 +15,7 @@ import {
   type BackupAccount,
   type EventInput,
 } from '@/services/database';
+import { decideInstallKind, getInstallKindSync } from '@/services/database/install';
 import { openMigratedTestDatabase } from '@/services/database/testing/node-sqlite';
 import { createDrive, DriveError, forgetGoogleToken, getGoogleToken, signInWithGoogle, type Drive, type DriveFile } from '@/services/google';
 
@@ -254,6 +255,40 @@ describe('signing in', () => {
     expect(account(phone).email).toBe('other@example.com');
     expect(drive.titlesIn('data-a.json')).toEqual(['Trip']);
     expect(first.titlesIn('data-a.json')).toEqual(['Trip']);
+  });
+});
+
+describe('the active-item limit', () => {
+  // `use` isn't a hook here, but the hooks lint can't tell inside a helper.
+  const choose = use;
+  const restoreFrom = async (made: (phone: TestPhone) => Promise<void>) => {
+    const old = choose(await newPhone('a'));
+    await made(old);
+    await addWithPhoto(old, 'Trip', 'trip.jpg');
+    await signIn(old.db);
+    const phone = choose(await newPhone('b'));
+    await decideInstallKind(phone.db, 0); // a brand-new installation, limited
+    await signIn(phone.db);
+    return getInstallKindSync(phone.db)?.legacyUnlimited;
+  };
+
+  it('carries freedom from the limit to a new phone', async () => {
+    expect(await restoreFrom((old) => decideInstallKind(old.db, 2))).toBe(true);
+  });
+
+  it('counts a backup made before the limit as free of it', async () => {
+    expect(await restoreFrom(async () => {})).toBe(true);
+  });
+
+  it('doesn’t free a phone from a limited installation’s backup', async () => {
+    expect(await restoreFrom((old) => decideInstallKind(old.db, 0))).toBe(false);
+  });
+
+  it('writes the flag only once it’s decided', async () => {
+    const phone = use(await newPhone('a'));
+    await addWithPhoto(phone, 'Trip', 'trip.jpg');
+    await signIn(phone.db);
+    expect(JSON.parse([...drive.files.values()].find(({ name }) => name === 'data-a.json')!.body)).not.toHaveProperty('legacyUnlimited');
   });
 });
 

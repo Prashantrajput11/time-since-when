@@ -14,6 +14,8 @@ import {
 import { getBackupAccountSync, getBackupReminderSnoozeSync, type BackupAccount } from './backup-account';
 import { listCategories } from './categories';
 import { getEvent, listArchivedEvents, listEvents } from './events';
+import { getInstallKindSync, type InstallKind } from './install';
+import { getOnboardingSync, getStudioIntroDismissedSync, type OnboardingState } from './onboarding';
 import { getPreferenceSync, setPreference, type PreferenceKey, type PreferenceValues } from './preferences';
 
 export type LiveResult<T> = { status: 'loading' } | { status: 'ready'; data: T } | { status: 'error'; error: Error };
@@ -165,6 +167,21 @@ export function useBackupAccount(): BackupAccount | null {
 /** The day "Not now" was last tapped on Home's backup reminder. */
 export function useBackupReminderSnooze(): CivilDate | null {
   return useStoredValue(getBackupReminderSnoozeSync);
+}
+
+/** Where the first-run tour stands. */
+export function useOnboarding(): OnboardingState {
+  return useStoredValue(getOnboardingSync);
+}
+
+/** Whether an older installation has put away the "Meet Widget Studio" card. */
+export function useStudioIntroDismissed(): boolean {
+  return useStoredValue(getStudioIntroDismissedSync);
+}
+
+/** Whether this installation is free of the active-item limit for good; null until decided. */
+export function useInstallKind(): InstallKind | null {
+  return useStoredValue(getInstallKindSync);
 }
 
 /** Something kept in the preferences table, read synchronously and kept current. */

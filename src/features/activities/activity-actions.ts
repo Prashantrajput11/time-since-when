@@ -4,6 +4,8 @@ import { Alert } from 'react-native';
 import type { CivilDate } from '@/domain/calculations';
 import type { Activity } from '@/domain/models';
 import { TITLE_MAX_LENGTH } from '@/features/common/look';
+import { useLimitAlert } from '@/features/pro/limit-alert';
+import { usePro } from '@/features/pro/pro-provider';
 import { formatCount } from '@/lib/format-date';
 import { haptics } from '@/lib/haptics';
 import {
@@ -26,6 +28,8 @@ function reportError(what: string) {
 /** What an activity card's buttons and menu do. */
 export function useActivityActions() {
   const db = useSQLiteContext();
+  const { activeLimit } = usePro();
+  const limitAlert = useLimitAlert();
 
   return {
     toggleFavourite(activity: Activity) {
@@ -53,9 +57,10 @@ export function useActivityActions() {
     /** Archived items leave Home, search and the calendar until restored. Resolves to whether it worked. */
     async setArchived(activity: Activity, archived: boolean): Promise<boolean> {
       try {
-        await setActivityArchived(db, activity.id, archived);
+        await setActivityArchived(db, activity.id, archived, new Date(), activeLimit);
         return true;
       } catch (error) {
+        if (limitAlert(error)) return false;
         reportError(archived ? 'Could not archive' : 'Could not restore')(error);
         return false;
       }
@@ -64,13 +69,19 @@ export function useActivityActions() {
     /** Copies the settings, not the history: the copy starts unlogged. Resolves to its id. */
     async duplicate(activity: Activity): Promise<string | null> {
       try {
-        return await createActivity(db, {
-          ...toActivityInput(activity),
-          title: `${activity.title} (copy)`.slice(0, TITLE_MAX_LENGTH),
-          isFavourite: false,
-        });
+        return await createActivity(
+          db,
+          {
+            ...toActivityInput(activity),
+            title: `${activity.title} (copy)`.slice(0, TITLE_MAX_LENGTH),
+            isFavourite: false,
+          },
+          null,
+          new Date(),
+          activeLimit,
+        );
       } catch (error) {
-        reportError('Could not duplicate')(error);
+        if (!limitAlert(error)) reportError('Could not duplicate')(error);
         return null;
       }
     },
