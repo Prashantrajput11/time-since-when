@@ -3,6 +3,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppText } from '@/components/app-text';
+import { Backdrop } from '@/components/backdrop';
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
 import { IconButton } from '@/components/icon-button';
@@ -44,12 +45,11 @@ export function ActivityDetailScreen({ id }: { id: string }) {
   const result = useActivityDetail(id);
   const categories = useCategories();
   const today = useToday();
-  const { colors } = useTheme();
   const back = () => (router.canGoBack() ? router.back() : router.replace('/'));
   const menu = useActivityMenu({ onDeleted: back });
   const logSheet = useLogSheet();
 
-  if (result.status === 'loading') return <View style={[detailStyles.screen, { backgroundColor: colors.background }]} />;
+  if (result.status === 'loading') return <Backdrop style={detailStyles.screen} />;
   if (result.status === 'error' || result.data === null) {
     return (
       <DetailMissing error={result.status === 'error' ? result.error : undefined} onBack={back} onHome={() => router.replace('/')} />
@@ -59,7 +59,7 @@ export function ActivityDetailScreen({ id }: { id: string }) {
   const detail = result.data;
   const category = categories.status === 'ready' ? categories.data.find((c) => c.id === detail.activity.categoryId) : undefined;
   return (
-    <View style={[detailStyles.screen, { backgroundColor: colors.background }]}>
+    <Backdrop style={detailStyles.screen}>
       <Detail
         detail={detail}
         category={category}
@@ -70,7 +70,7 @@ export function ActivityDetailScreen({ id }: { id: string }) {
       />
       {menu.sheet}
       {logSheet.sheet}
-    </View>
+    </Backdrop>
   );
 }
 

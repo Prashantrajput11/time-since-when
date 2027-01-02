@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { ActionSheet } from '@/components/action-sheet';
 import type { DayEvent } from '@/domain/models';
 import { useCategories } from '@/services/database';
+import { canPinWidgets, openWidgetStudio } from '@/services/widgets';
 
 import { useEventActions } from './event-actions';
 import { useEventShare } from './share-card';
@@ -16,7 +17,10 @@ interface EventMenuOptions {
   onArchived?: (event: DayEvent) => void;
 }
 
-/** The ⋮ menu for an event: Edit, Share (on Home), Duplicate, Archive (or Restore), Delete. Render `sheet` once per screen. */
+/**
+ * The ⋮ menu for an event: Edit, Share (on Home), Add to home screen (where the phone
+ * allows), Duplicate, Archive (or Restore), Delete. Render `sheet` once per screen.
+ */
 export function useEventMenu({ withFavourite, onDeleted, onArchived }: EventMenuOptions = {}) {
   const router = useRouter();
   const actions = useEventActions();
@@ -47,6 +51,9 @@ export function useEventMenu({ withFavourite, onDeleted, onArchived }: EventMenu
                   : []),
                 { label: 'Edit', icon: 'edit', onPress: () => router.push({ pathname: '/event/[id]/edit', params: { id: target.id } }) },
                 ...(withFavourite ? [{ label: 'Share', icon: 'share', onPress: () => sharing.share(target, categoryOf(target)) }] : []),
+                ...(!target.isArchived && canPinWidgets()
+                  ? [{ label: 'Add to home screen', icon: 'widgets', onPress: () => void openWidgetStudio('small', `event:${target.id}`) }]
+                  : []),
                 { label: 'Duplicate', icon: 'content_copy', onPress: () => void actions.duplicate(target) },
                 target.isArchived
                   ? { label: 'Restore', icon: 'unarchive', onPress: () => void actions.setArchived(target, false) }

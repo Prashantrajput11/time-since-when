@@ -3,6 +3,7 @@ import { useState } from 'react';
 
 import { ActionSheet } from '@/components/action-sheet';
 import type { Activity } from '@/domain/models';
+import { canPinWidgets, openWidgetStudio } from '@/services/widgets';
 
 import { useActivityActions } from './activity-actions';
 
@@ -43,6 +44,15 @@ export function useActivityMenu({ withFavourite, onDeleted, onArchived, showHist
                 label: 'History',
                 icon: 'history',
                 onPress: () => router.push({ pathname: '/activity/[id]/history', params: { id: target.activity.id } }),
+              },
+            ]
+          : []),
+        ...(!target.activity.isArchived && canPinWidgets()
+          ? [
+              {
+                label: 'Add to home screen',
+                icon: 'widgets',
+                onPress: () => void openWidgetStudio('small', `activity:${target.activity.id}`),
               },
             ]
           : []),

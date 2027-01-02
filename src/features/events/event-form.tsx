@@ -30,6 +30,7 @@ import {
 import { defaultLook } from '@/features/common/look';
 import { LookSheet } from '@/features/common/look-pickers';
 import { eventDraftFromIdea, type EventIdea } from '@/features/ideas/ideas';
+import { useProOffer } from '@/features/pro/pro-state';
 import { ReminderField } from '@/features/reminders/reminder-field';
 import { useToday } from '@/hooks/use-today';
 import { formatCount, formatFullDate, formatRelative } from '@/lib/format-date';
@@ -67,6 +68,7 @@ interface EventFormProps {
 export function EventForm({ original, initialType = 'countdown', idea, categories }: EventFormProps) {
   const db = useSQLiteContext();
   const router = useRouter();
+  const offerPro = useProOffer();
   const today = useToday();
 
   const [reminderTime] = usePreference('reminderTime');
@@ -126,6 +128,7 @@ export function EventForm({ original, initialType = 'countdown', idea, categorie
         // An idea's reminders are already on, so the switch that normally asks was never touched.
         if (idea && input.reminders) await requestNotificationPermission().catch(() => {});
         setSavedId(id);
+        offerPro(`event:${id}`);
       }
     } catch (error) {
       deleteCoverImage(storedCover);

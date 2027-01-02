@@ -2,9 +2,10 @@ import type { ReactNode } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { screenPadding, spacing, useTheme } from '@/theme';
+import { screenPadding, spacing } from '@/theme';
 
 import { AppText } from './app-text';
+import { Backdrop } from './backdrop';
 
 interface ScreenProps {
   /** A small line above the title, e.g. the weekday. */
@@ -21,17 +22,14 @@ interface ScreenProps {
 
 /** A tab screen: kicker, large title, scrolling content. */
 export function Screen({ kicker, title, titleLabel, subtitle, headerAccessory, children }: ScreenProps) {
-  const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   return (
-    <ScrollView
-      style={{ backgroundColor: colors.background }}
-      contentContainerStyle={[styles.content, { paddingTop: insets.top + spacing.xl }]}
-      keyboardShouldPersistTaps="handled"
-    >
-      <ScreenHeader kicker={kicker} title={title} titleLabel={titleLabel} subtitle={subtitle} headerAccessory={headerAccessory} />
-      {children}
-    </ScrollView>
+    <Backdrop style={styles.screen}>
+      <ScrollView contentContainerStyle={[styles.content, { paddingTop: insets.top + spacing.xl }]} keyboardShouldPersistTaps="handled">
+        <ScreenHeader kicker={kicker} title={title} titleLabel={titleLabel} subtitle={subtitle} headerAccessory={headerAccessory} />
+        {children}
+      </ScrollView>
+    </Backdrop>
   );
 }
 
@@ -62,6 +60,9 @@ export const screenContentStyle = {
 } as const;
 
 const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+  },
   content: {
     flexGrow: 1,
     paddingHorizontal: screenPadding,

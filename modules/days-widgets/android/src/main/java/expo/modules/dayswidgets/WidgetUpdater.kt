@@ -19,10 +19,13 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.util.Calendar
 
-/** The three widgets in the picker, and how many items each can show. */
+/**
+ * The three widgets in the picker, and how many items each can show. The ids date from
+ * when they were sizes: small is now the poster, medium the journey bar, large the list.
+ */
 internal enum class WidgetSize(val id: String, val max: Int) {
   SMALL("small", 1),
-  MEDIUM("medium", 3),
+  MEDIUM("medium", 1),
   LARGE("large", 8);
 
   fun component(context: Context) = ComponentName(context, receiverClass())

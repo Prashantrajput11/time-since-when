@@ -18,6 +18,10 @@ class WidgetModelTest {
     override fun shortDate(day: Long) = "short:${iso(day)}"
 
     override fun fullDate(day: Long) = "full:${iso(day)}"
+
+    override fun dayMonth(day: Long) = "dm:${iso(day)}"
+
+    override fun monthName(day: Long) = "month:${iso(day).substring(5, 7)}"
   }
 
   private fun day(text: String) = CivilDay.parse(text)!!
@@ -202,8 +206,9 @@ class WidgetModelTest {
   @Test
   fun unknownSettingsFallBackToDefaults() {
     assertEquals(WidgetTheme.SYSTEM, WidgetTheme.of("purple"))
-    assertEquals(WidgetBackground.PAPER, WidgetBackground.of(null))
-    assertEquals(WidgetLayout.DETAILED, WidgetLayout.of(""))
+    assertNull(Template.of("sparkles"))
+    assertEquals(Template.TEAROFF, WidgetStyle().template)
+    assertEquals(StudioColour.CORAL, WidgetStyle().colour)
     assertEquals(ItemKind.SINCE, ItemKind.of("since"))
     assertNull(ItemKind.of("milestone"))
   }

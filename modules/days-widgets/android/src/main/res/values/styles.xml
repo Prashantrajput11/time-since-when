@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-  <style name="DaysWidgets.Config" parent="@android:style/Theme.Material.Light.NoActionBar">
-    <item name="android:windowBackground">@color/days_widgets_paper</item>
+  <!-- The studio is always espresso, like the canvas design, whatever the phone's theme. -->
+  <style name="DaysWidgets.Config" parent="@android:style/Theme.Material.NoActionBar">
+    <item name="android:windowBackground">@color/days_widgets_studio</item>
   </style>
 </resources>

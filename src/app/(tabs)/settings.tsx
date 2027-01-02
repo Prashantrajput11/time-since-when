@@ -1,7 +1,6 @@
 import Constants from 'expo-constants';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
-import { openBrowserAsync } from 'expo-web-browser';
 import { Fragment, type ReactNode } from 'react';
 import { Alert, Linking, Platform, Pressable, Share, StyleSheet, View } from 'react-native';
 
@@ -13,12 +12,16 @@ import { SectionHeader } from '@/components/section-header';
 import { SegmentedControl } from '@/components/segmented-control';
 import { ACCENT_KEYS, type AccentKey, type AppearancePreference, type IconName } from '@/domain/models';
 import { AccountSettings } from '@/features/backup/account-settings';
+import { ProCard } from '@/features/pro/pro-card';
+import { usePro } from '@/features/pro/pro-state';
 import { NotificationSettings } from '@/features/reminders/notification-settings';
+import { ThemePicker } from '@/features/themes/theme-picker';
 import { WidgetSettings } from '@/features/widgets/widget-settings';
 import { formatCount } from '@/lib/format-date';
 import { haptics } from '@/lib/haptics';
+import { openPage, PRIVACY_POLICY_URL } from '@/lib/links';
 import { useArchive, useBackupAccount, useCategories, usePreference, type WeekStart } from '@/services/database';
-import { accents, radii, spacing, useTheme } from '@/theme';
+import { accents, radii, spacing, THEME_NAMES, useTheme } from '@/theme';
 
 const APPEARANCE_OPTIONS = [
   { value: 'system', label: 'System', icon: 'contrast' },
@@ -31,14 +34,11 @@ const WEEK_START_OPTIONS = [
   { value: 'sunday', label: 'Sunday' },
 ] as const satisfies readonly { value: WeekStart; label: string }[];
 
-const PRIVACY_POLICY_URL = 'https://prashantrajput11.github.io/days-tracker-privacy/';
 const FEEDBACK_EMAIL = 'prashanttanwar.work@gmail.com';
 const PACKAGE = Constants.expoConfig?.android?.package ?? 'com.prashantdev11.daystracker';
 const PLAY_URL = `https://play.google.com/store/apps/details?id=${PACKAGE}`;
 const VERSION = Constants.expoConfig?.version ?? '—';
 const APP_NAME = Constants.expoConfig?.name ?? 'Days Tracker';
-
-const openPage = (url: string) => void openBrowserAsync(url).catch(() => Alert.alert('Couldn’t open the page', url));
 
 /** The Play Store app, or its web page if the phone has none. Android only. */
 const rateApp = () => {
@@ -67,7 +67,9 @@ const ACCENT_LABELS: Record<AccentKey, string> = {
 
 export default function SettingsScreen() {
   const router = useRouter();
-  const { colors, appearance, setAppearance } = useTheme();
+  const { colors, appearance, setAppearance, themeKey } = useTheme();
+  // Builds without Pro have no Pro themes, so no theme choice.
+  const { shown: themesShown } = usePro();
   const [weekStart, setWeekStart] = usePreference('weekStart');
   const categories = useCategories();
   const archive = useArchive();
@@ -85,17 +87,38 @@ export default function SettingsScreen() {
       }
       titleLabel="Settings"
     >
+      <ProCard />
+
       <AccountSettings />
 
       <View style={styles.section}>
         <SectionHeader title="Appearance" />
         <Card style={styles.groups}>
+          {themesShown ? (
+            <>
+              <View style={styles.group}>
+                <RowLabel icon="palette" label="Theme" value={THEME_NAMES[themeKey]} />
+                <ThemePicker />
+              </View>
+              <View style={[styles.divider, { backgroundColor: colors.border }]} />
+            </>
+          ) : null}
           <View style={styles.group}>
-            <RowLabel icon="palette" label="Theme" />
-            <SegmentedControl accessibilityLabel="Theme" options={APPEARANCE_OPTIONS} value={appearance} onChange={setAppearance} />
+            <RowLabel icon={themesShown ? 'contrast' : 'palette'} label={themesShown ? 'Light or dark' : 'Theme'} />
+            <SegmentedControl
+              accessibilityLabel={themesShown ? 'Light or dark' : 'Theme'}
+              options={APPEARANCE_OPTIONS}
+              value={appearance}
+              onChange={setAppearance}
+            />
           </View>
-          <View style={[styles.divider, { backgroundColor: colors.border }]} />
-          <AccentPicker />
+          {/* The Pro themes bring their own highlight colour. */}
+          {themeKey === 'classic' ? (
+            <>
+              <View style={[styles.divider, { backgroundColor: colors.border }]} />
+              <AccentPicker />
+            </>
+          ) : null}
         </Card>
       </View>
 

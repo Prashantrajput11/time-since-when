@@ -7,6 +7,7 @@ import type { WidgetSnapshot } from '@/features/widgets/widget-snapshot';
  * On iOS and the web preview the native side is missing and every call here does nothing.
  */
 
+/** The three widgets. The ids date from when they were sizes: small is the poster, medium the journey bar, large the Coming up list. */
 export type WidgetSize = 'small' | 'medium' | 'large';
 export type PlacedWidgets = Record<WidgetSize, number>;
 
@@ -15,6 +16,7 @@ interface DaysWidgetsModule {
   getPlacedWidgets(): PlacedWidgets;
   canPinWidgets(): boolean;
   pinWidget(size: WidgetSize): Promise<boolean>;
+  openStudio(size: WidgetSize, itemKey: string | null): boolean;
 }
 
 const native = requireOptionalNativeModule<DaysWidgetsModule>('DaysWidgets');
@@ -51,4 +53,12 @@ export function canPinWidgets(): boolean {
 /** Asks the home screen to add a widget. Resolves true if its prompt showed. */
 export async function pinWidget(size: WidgetSize): Promise<boolean> {
   return native ? native.pinWidget(size) : false;
+}
+
+/**
+ * Opens the widget studio to design a new widget, which ends by asking the home screen
+ * to add it. [itemKey] ('event:<id>' or 'activity:<id>') picks what it shows.
+ */
+export function openWidgetStudio(size: WidgetSize, itemKey?: string): boolean {
+  return native ? native.openStudio(size, itemKey ?? null) : false;
 }

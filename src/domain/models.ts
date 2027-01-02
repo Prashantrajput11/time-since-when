@@ -79,3 +79,11 @@ export type AppearancePreference = 'system' | 'light' | 'dark';
 /** The app-wide highlight colour the user picks in Settings. */
 export const ACCENT_KEYS = ['terracotta', 'sage', 'sky', 'lavender', 'clay'] as const;
 export type AccentKey = (typeof ACCENT_KEYS)[number];
+
+/**
+ * The app's look (Settings → Theme). Classic is the plain light and dark look,
+ * with the accent the user picks; the others are Days Tracker Pro's gradient
+ * themes, each with its own light and dark version and highlight colour.
+ */
+export const THEME_KEYS = ['classic', 'ember', 'terracotta', 'nightSky'] as const;
+export type ThemeKey = (typeof THEME_KEYS)[number];

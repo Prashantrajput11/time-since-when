@@ -1,6 +1,8 @@
 import { DMSans_400Regular } from '@expo-google-fonts/dm-sans/400Regular';
 import { DMSans_500Medium } from '@expo-google-fonts/dm-sans/500Medium';
 import { DMSans_600SemiBold } from '@expo-google-fonts/dm-sans/600SemiBold';
+import { InstrumentSerif_400Regular } from '@expo-google-fonts/instrument-serif/400Regular';
+import { InstrumentSerif_400Regular_Italic } from '@expo-google-fonts/instrument-serif/400Regular_Italic';
 import { useFonts } from 'expo-font';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider as NavigationThemeProvider, type ErrorBoundaryProps } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
@@ -10,14 +12,17 @@ import { useEffect } from 'react';
 import { Pressable, StyleSheet, Text, useColorScheme, View } from 'react-native';
 
 import { BackupSync } from '@/features/backup/backup-sync';
+import { ProProvider, usePro } from '@/features/pro/pro-state';
 import { ReminderSync, useReminderTaps } from '@/features/reminders/use-reminders';
 import { WidgetSync } from '@/features/widgets/widget-sync';
 import { DATABASE_NAME, initDatabase } from '@/services/database';
 import { configureNotifications } from '@/services/notifications';
-import { colors as colorTokens, radii, spacing, ThemeProvider, useTheme } from '@/theme';
+import { configurePurchases } from '@/services/purchases';
+import { colors as colorTokens, proColors, radii, spacing, ThemeProvider, useTheme } from '@/theme';
 
 SplashScreen.preventAutoHideAsync();
 configureNotifications();
+configurePurchases();
 
 /** A deep link (a widget tap) opens its screen with Home underneath, so Back goes Home instead of leaving. */
 export const unstable_settings = { anchor: '(tabs)' };
@@ -32,6 +37,8 @@ export default function RootLayout() {
     DMSans_400Regular,
     DMSans_500Medium,
     DMSans_600SemiBold,
+    InstrumentSerif_400Regular,
+    InstrumentSerif_400Regular_Italic,
   });
 
   // Keep the splash screen up until fonts are ready. If they fail, carry on with the system font.
@@ -40,10 +47,20 @@ export default function RootLayout() {
   return (
     // Renders nothing (the splash screen stays up) until the database is open and migrated.
     <SQLiteProvider databaseName={DATABASE_NAME} options={DATABASE_OPTIONS} onInit={initDatabase}>
-      <ThemeProvider>
-        <RootNavigator />
-      </ThemeProvider>
+      <ProProvider>
+        <ThemedApp />
+      </ProProvider>
     </SQLiteProvider>
+  );
+}
+
+/** The gradient themes need Pro, so the theme goes inside the Pro state. */
+function ThemedApp() {
+  const { isPro, checked } = usePro();
+  return (
+    <ThemeProvider proThemes={isPro ? 'owned' : checked ? 'not-owned' : 'checking'}>
+      <RootNavigator />
+    </ThemeProvider>
   );
 }
 
@@ -89,6 +106,7 @@ function RootNavigator() {
         <Stack.Screen name="categories" />
         <Stack.Screen name="category/new" options={{ animation: 'slide_from_bottom' }} />
         <Stack.Screen name="category/[id]" options={{ animation: 'slide_from_bottom' }} />
+        <Stack.Screen name="pro" options={{ animation: 'slide_from_bottom', contentStyle: { backgroundColor: proColors.background } }} />
       </Stack>
     </NavigationThemeProvider>
   );

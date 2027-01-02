@@ -4,6 +4,7 @@ import { Alert, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, TextInp
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppText } from '@/components/app-text';
+import { Backdrop } from '@/components/backdrop';
 import { BottomSheet } from '@/components/bottom-sheet';
 import { Card } from '@/components/card';
 import { ChipGroup } from '@/components/chip-group';
@@ -47,7 +48,7 @@ export function FormScaffold({ title, onClose, footer, children }: FormScaffoldP
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   return (
-    <View style={[styles.screen, { backgroundColor: colors.background }]}>
+    <Backdrop style={styles.screen}>
       <TopBar leading={{ icon: 'close', label: 'Close', onPress: onClose }} title={title} />
       <KeyboardAvoidingView behavior="padding" style={styles.screen}>
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
@@ -62,17 +63,16 @@ export function FormScaffold({ title, onClose, footer, children }: FormScaffoldP
           {footer}
         </View>
       </KeyboardAvoidingView>
-    </View>
+    </Backdrop>
   );
 }
 
 /** Shown while a form's data loads. */
 export function FormPlaceholder({ onClose }: { onClose: () => void }) {
-  const { colors } = useTheme();
   return (
-    <View style={[styles.screen, { backgroundColor: colors.background }]}>
+    <Backdrop style={styles.screen}>
       <TopBar leading={{ icon: 'close', label: 'Close', onPress: onClose }} />
-    </View>
+    </Backdrop>
   );
 }
 

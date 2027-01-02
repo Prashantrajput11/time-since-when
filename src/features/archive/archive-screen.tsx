@@ -1,8 +1,9 @@
 import { useRouter } from 'expo-router';
-import { FlatList, StyleSheet, View } from 'react-native';
+import { FlatList, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppText } from '@/components/app-text';
+import { Backdrop } from '@/components/backdrop';
 import { Card } from '@/components/card';
 import { IconBadge } from '@/components/icon-badge';
 import { PillButton } from '@/components/pill-button';
@@ -13,14 +14,13 @@ import { useEventActions } from '@/features/events/event-actions';
 import { toItems, type HomeItem } from '@/features/home/home-list';
 import { useToday } from '@/hooks/use-today';
 import { useArchive, useCategories } from '@/services/database';
-import { screenPadding, spacing, useTheme } from '@/theme';
+import { screenPadding, spacing } from '@/theme';
 
 const archivedAt = (item: HomeItem) => (item.kind === 'event' ? item.view.event.updatedAt : item.view.activity.updatedAt);
 
 export function ArchiveScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { colors } = useTheme();
   const today = useToday();
   const archive = useArchive();
   const categories = useCategories();
@@ -37,7 +37,7 @@ export function ArchiveScreen() {
     item.kind === 'event' ? eventActions.setArchived(item.view.event, false) : activityActions.setArchived(item.view.activity, false);
 
   return (
-    <View style={[styles.screen, { backgroundColor: colors.background }]}>
+    <Backdrop style={styles.screen}>
       <TopBar leading={{ icon: 'arrow_back', label: 'Back', onPress: () => router.back() }} title="Archive" />
       <FlatList
         data={items}
@@ -83,7 +83,7 @@ export function ArchiveScreen() {
           />
         )}
       />
-    </View>
+    </Backdrop>
   );
 }
 

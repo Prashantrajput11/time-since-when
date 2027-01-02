@@ -3,6 +3,7 @@ import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppText } from '@/components/app-text';
+import { Backdrop } from '@/components/backdrop';
 import { useCelebrateOnce } from '@/components/celebration-burst';
 import { IconButton } from '@/components/icon-button';
 import { ProgressBar } from '@/components/progress-bar';
@@ -46,11 +47,10 @@ export function EventDetailScreen({ id }: { id: string }) {
   const result = useEvent(id);
   const categories = useCategories();
   const today = useToday();
-  const { colors } = useTheme();
   const back = () => (router.canGoBack() ? router.back() : router.replace('/'));
   const menu = useEventMenu({ onDeleted: back });
 
-  if (result.status === 'loading') return <View style={[detailStyles.screen, { backgroundColor: colors.background }]} />;
+  if (result.status === 'loading') return <Backdrop style={detailStyles.screen} />;
   if (result.status === 'error' || result.data === null) {
     return (
       <DetailMissing error={result.status === 'error' ? result.error : undefined} onBack={back} onHome={() => router.replace('/')} />
@@ -60,10 +60,10 @@ export function EventDetailScreen({ id }: { id: string }) {
   const view = describeEvent(result.data, today);
   const category = categories.status === 'ready' ? categories.data.find((c) => c.id === view.event.categoryId) : undefined;
   return (
-    <View style={[detailStyles.screen, { backgroundColor: colors.background }]}>
+    <Backdrop style={detailStyles.screen}>
       <Detail view={view} category={category} today={today} onBack={back} onMore={() => menu.open(view.event)} />
       {menu.sheet}
-    </View>
+    </Backdrop>
   );
 }
 

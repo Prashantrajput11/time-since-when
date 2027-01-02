@@ -7,6 +7,12 @@ export type ColorScheme = 'light' | 'dark';
 export interface ColorTokens {
   /** The desk the pages lie on: warm grey (light) or espresso (dark). */
   background: string;
+  /**
+   * Pro themes only: the gradient painted over `background` behind every
+   * screen. It fades into `background` by the bottom, so bars and footers
+   * filled with `background` still match it there.
+   */
+  backdrop?: string;
   /** Pages and cards. */
   surface: string;
   /** Chips, progress tracks, round buttons. */
@@ -38,7 +44,8 @@ export interface ColorTokens {
   photoTrack: string;
 }
 
-const photo = {
+/** Text and fades on cover photos: the same in every theme. */
+export const photoColors = {
   onPhoto: '#FFFFFF',
   photoScrim: 'linear-gradient(180deg, rgba(0, 0, 0, 0.30) 0%, rgba(0, 0, 0, 0.62) 100%)',
   photoScrimSide: 'linear-gradient(90deg, rgba(0, 0, 0, 0.66) 0%, rgba(0, 0, 0, 0.38) 55%, rgba(0, 0, 0, 0.12) 100%)',
@@ -85,7 +92,7 @@ const light: ColorTokens = {
   onDanger: '#FFFDFA',
   ripple: 'rgba(28, 27, 34, 0.08)',
   cardShadow: '0px 1px 1px rgba(0, 0, 0, 0.04), 0px 12px 22px -14px rgba(42, 30, 18, 0.33)',
-  ...photo,
+  ...photoColors,
 };
 
 const dark: ColorTokens = {
@@ -102,7 +109,7 @@ const dark: ColorTokens = {
   onDanger: '#181411',
   ripple: 'rgba(244, 237, 227, 0.10)',
   cardShadow: undefined,
-  ...photo,
+  ...photoColors,
 };
 
 export const colors: Record<ColorScheme, ColorTokens> = { light, dark };
@@ -173,6 +180,37 @@ export const fonts = {
   sans: 'DMSans_400Regular',
   sansMedium: 'DMSans_500Medium',
   sansSemibold: 'DMSans_600SemiBold',
+  /** Instrument Serif, for Days Tracker Pro's headlines only. */
+  serif: 'InstrumentSerif_400Regular',
+  serifItalic: 'InstrumentSerif_400Regular_Italic',
+} as const;
+
+/**
+ * Days Tracker Pro's paywall: always dark espresso with the terracotta accent,
+ * whatever the app's theme and accent, so it looks the same to everyone.
+ * Text colours are 4.5:1 or better on `background` and `row`.
+ */
+export const proColors = {
+  background: '#15110E',
+  /** The warm light behind the widgets. */
+  glow: 'radial-gradient(closest-side, rgba(236, 159, 127, 0.2), rgba(236, 159, 127, 0.06) 55%, rgba(236, 159, 127, 0) 100%)',
+  row: '#1A1512',
+  rowSelected: '#231B17',
+  border: 'rgba(255, 235, 220, 0.12)',
+  ringSelected: 'linear-gradient(135deg, #F6C3AA, #C2603F)',
+  text: '#F4EDE3',
+  body: '#D8CEC2',
+  secondary: '#A89C90',
+  accent: '#EC9F7F',
+  onAccent: '#2A130B',
+  button: 'linear-gradient(180deg, #F4B79A 0%, #E58A66 55%, #D9754F 100%)',
+  buttonShadow: '0px 10px 24px rgba(229, 138, 102, 0.26)',
+  sheen: 'linear-gradient(100deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.5) 50%, rgba(255, 255, 255, 0) 100%)',
+  table: 'rgba(255, 255, 255, 0.03)',
+  proColumn: 'rgba(236, 159, 127, 0.1)',
+  divider: 'rgba(255, 255, 255, 0.07)',
+  closeFill: 'rgba(255, 255, 255, 0.05)',
+  shadow: 'rgba(0, 0, 0, 0.8)',
 } as const;
 
 export type TextVariant =

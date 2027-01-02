@@ -2,6 +2,8 @@ package expo.modules.dayswidgets
 
 import android.content.Context
 import android.graphics.Color
+import android.net.Uri
+import java.io.File
 import android.text.format.DateFormat
 import org.json.JSONArray
 import org.json.JSONObject
@@ -19,9 +21,20 @@ internal object WidgetStore {
   private const val FILE = "expo.modules.dayswidgets"
   private const val SNAPSHOT = "snapshot"
   private const val CONFIG_PREFIX = "widget."
+  private const val PENDING_PREFIX = "pending."
+  private const val LAST_DESIGN = "lastDesign"
 
   /** The format src/features/widgets/widget-snapshot.ts writes. */
-  private const val SNAPSHOT_VERSION = 1
+  private const val SNAPSHOT_VERSION = 2
+
+  /**
+   * Version 1 only lacks fields that 2 added (Pro, the wait's start, photos, recent logs),
+   * so a widget still reads the one an older app left until the updated app sends its own.
+   */
+  private const val OLDEST_READABLE = 1
+
+  /** Where the studio keeps the photos chosen for widgets. */
+  fun photoFolder(context: Context): File = File(context.filesDir, "widget-photos").apply { mkdirs() }
 
   private fun prefs(context: Context) = context.getSharedPreferences(FILE, Context.MODE_PRIVATE)
 
@@ -42,39 +55,92 @@ internal object WidgetStore {
 
   fun hasConfig(context: Context, appWidgetId: Int) = prefs(context).contains(CONFIG_PREFIX + appWidgetId)
 
-  fun config(context: Context, appWidgetId: Int): WidgetConfig {
-    val json = prefs(context).getString(CONFIG_PREFIX + appWidgetId, null) ?: return WidgetConfig()
-    return runCatching {
-      val obj = JSONObject(json)
-      WidgetConfig(
-        keys = obj.optJSONArray("keys")?.strings().orEmpty(),
-        theme = WidgetTheme.of(obj.optString("theme")),
-        background = WidgetBackground.of(obj.optString("background")),
-        layout = WidgetLayout.of(obj.optString("layout")),
-      )
-    }.getOrDefault(WidgetConfig())
-  }
+  fun config(context: Context, appWidgetId: Int): WidgetConfig =
+    prefs(context).getString(CONFIG_PREFIX + appWidgetId, null)?.let(::parseConfig) ?: WidgetConfig()
 
   fun saveConfig(context: Context, appWidgetId: Int, config: WidgetConfig) {
-    val json = JSONObject()
-      .put("keys", JSONArray(config.keys))
-      .put("theme", config.theme.id)
-      .put("background", config.background.id)
-      .put("layout", config.layout.id)
-    prefs(context).edit().putString(CONFIG_PREFIX + appWidgetId, json.toString()).apply()
+    val json = configJson(config)
+    prefs(context).edit().putString(CONFIG_PREFIX + appWidgetId, json).putString(LAST_DESIGN, json).apply()
+  }
+
+  /** The design last saved, which a new widget starts from. */
+  fun lastDesign(context: Context): WidgetConfig? = prefs(context).getString(LAST_DESIGN, null)?.let(::parseConfig)
+
+  /** Keeps a design for the next time the studio opens (say, while the user goes to get Pro). */
+  fun saveDraft(context: Context, config: WidgetConfig) {
+    prefs(context).edit().putString(LAST_DESIGN, configJson(config)).apply()
+  }
+
+  /** A design waiting for the home screen to add its widget (see [WidgetPinnedReceiver]). */
+  fun savePending(context: Context, token: String, config: WidgetConfig) {
+    val json = configJson(config)
+    prefs(context).edit().putString(PENDING_PREFIX + token, json).putString(LAST_DESIGN, json).apply()
+  }
+
+  /** Gives a newly added widget the design that was waiting for it. False if there was none. */
+  fun adoptPending(context: Context, token: String, appWidgetId: Int): Boolean {
+    val json = prefs(context).getString(PENDING_PREFIX + token, null) ?: return false
+    prefs(context).edit().putString(CONFIG_PREFIX + appWidgetId, json).remove(PENDING_PREFIX + token).apply()
+    return true
   }
 
   fun forget(context: Context, appWidgetIds: IntArray) {
     prefs(context).edit().apply { appWidgetIds.forEach { remove(CONFIG_PREFIX + it) } }.apply()
+    removeUnusedPhotos(context)
   }
 
+  /** Deletes photos no widget, waiting design or last design uses any more. */
+  fun removeUnusedPhotos(context: Context, keep: String? = null) {
+    val used = prefs(context).all.values.filterIsInstance<String>().mapNotNull { json ->
+      runCatching { JSONObject(json).optJSONObject("style")?.stringOrNull("photo") }.getOrNull()
+    }.toSet() + listOfNotNull(keep)
+    photoFolder(context).listFiles()?.forEach { file -> if (file.absolutePath !in used) file.delete() }
+  }
+
+  private fun configJson(config: WidgetConfig): String {
+    val style = config.style
+    return JSONObject()
+      .put("keys", JSONArray(config.keys))
+      .put("theme", config.theme.id)
+      .put(
+        "style",
+        JSONObject()
+          .put("template", style.template.id)
+          .put("colour", style.colour.id)
+          .put("sticker", style.sticker.id)
+          .put("font", style.font.id)
+          .put("photo", style.photo ?: JSONObject.NULL),
+      )
+      .toString()
+  }
+
+  private fun parseConfig(json: String): WidgetConfig? = runCatching {
+    val obj = JSONObject(json)
+    val style = obj.optJSONObject("style")
+    val template = Template.of(style?.optString("template")) ?: Template.TEAROFF
+    WidgetConfig(
+      keys = obj.optJSONArray("keys")?.strings().orEmpty(),
+      // Widgets set up before the studio matched the phone; that still works, read once per redraw.
+      theme = WidgetTheme.of(obj.optString("theme")),
+      style = WidgetStyle(
+        template = template,
+        colour = StudioColour.of(style?.optString("colour")) ?: template.colour,
+        sticker = Sticker.of(style?.optString("sticker")) ?: Sticker.NONE,
+        font = StudioFont.of(style?.optString("font")) ?: StudioFont.AUTO,
+        photo = style?.stringOrNull("photo")?.takeIf { File(it).isFile },
+      ),
+    )
+  }.getOrNull()
+
   private fun parseSnapshot(obj: JSONObject): Snapshot? {
-    if (obj.optInt("version") != SNAPSHOT_VERSION) return null
+    if (obj.optInt("version") !in OLDEST_READABLE..SNAPSHOT_VERSION) return null
     val items = obj.optJSONArray("items") ?: return null
     return Snapshot(
       items = (0 until items.length()).mapNotNull { items.optJSONObject(it)?.let(::parseItem) },
       accent = obj.optJSONObject("accent")?.let { shades(it, ::parseAccent) },
       newLink = obj.stringOrNull("newLink"),
+      pro = obj.optBoolean("pro"),
+      proLink = obj.stringOrNull("proLink"),
     )
   }
 
@@ -96,9 +162,18 @@ internal object WidgetStore {
       start = CivilDay.parse(obj.stringOrNull("start")),
       lastDone = CivilDay.parse(obj.stringOrNull("lastDone")),
       due = CivilDay.parse(obj.stringOrNull("due")),
+      from = CivilDay.parse(obj.stringOrNull("from")),
+      photo = obj.stringOrNull("photo")?.let(::localFile),
+      recent = obj.optJSONArray("recent")?.strings().orEmpty().mapNotNull(CivilDay::parse),
     )
     // A since day needs its date; the other kinds show something sensible without one.
     return if (kind == ItemKind.SINCE && item.start == null) null else item
+  }
+
+  /** A file:// address in the app's storage, as a path; null for anything else. */
+  private fun localFile(uri: String): String? {
+    val path = if (uri.startsWith("file://")) Uri.decode(uri.removePrefix("file://")) else return null
+    return path.takeIf { it.startsWith("/") }
   }
 
   private fun parseSwatch(obj: JSONObject): Swatch? {
@@ -133,12 +208,18 @@ internal class AndroidWords(locale: Locale = Locale.getDefault()) : Words {
   private val counts = NumberFormat.getIntegerInstance(locale)
   private val short = SimpleDateFormat(DateFormat.getBestDateTimePattern(locale, "EEEdMMM"), locale)
   private val full = SimpleDateFormat(DateFormat.getBestDateTimePattern(locale, "dMMMy"), locale)
+  private val dayMonth = SimpleDateFormat(DateFormat.getBestDateTimePattern(locale, "dMMM"), locale)
+  private val month = SimpleDateFormat("LLLL", locale)
 
   override fun count(n: Long): String = counts.format(n)
 
   override fun shortDate(day: Long): String = short.format(noon(day))
 
   override fun fullDate(day: Long): String = full.format(noon(day))
+
+  override fun dayMonth(day: Long): String = dayMonth.format(noon(day))
+
+  override fun monthName(day: Long): String = month.format(noon(day))
 
   /** Noon, so no time-zone shift can move it to another day. */
   private fun noon(day: Long): Date {

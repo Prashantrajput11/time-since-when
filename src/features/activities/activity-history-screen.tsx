@@ -3,6 +3,7 @@ import { FlatList, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppText } from '@/components/app-text';
+import { Backdrop } from '@/components/backdrop';
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
 import { PillButton } from '@/components/pill-button';
@@ -30,7 +31,7 @@ export function ActivityHistoryScreen({ id }: { id: string }) {
   const logSheet = useLogSheet();
   const back = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
-  if (result.status === 'loading') return <View style={[detailStyles.screen, { backgroundColor: colors.background }]} />;
+  if (result.status === 'loading') return <Backdrop style={detailStyles.screen} />;
   if (result.status === 'error' || result.data === null) {
     return (
       <DetailMissing error={result.status === 'error' ? result.error : undefined} onBack={back} onHome={() => router.replace('/')} />
@@ -52,7 +53,7 @@ export function ActivityHistoryScreen({ id }: { id: string }) {
     .join(' · ');
 
   return (
-    <View style={[detailStyles.screen, { backgroundColor: colors.background }]}>
+    <Backdrop style={detailStyles.screen}>
       <TopBar leading={{ icon: 'arrow_back', label: 'Back', onPress: back }} title="History" />
       <FlatList
         data={history}
@@ -95,7 +96,7 @@ export function ActivityHistoryScreen({ id }: { id: string }) {
         contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.xxl }]}
       />
       {logSheet.sheet}
-    </View>
+    </Backdrop>
   );
 }
 

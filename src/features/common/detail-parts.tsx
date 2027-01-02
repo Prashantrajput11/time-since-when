@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 
 import { AppText } from '@/components/app-text';
+import { Backdrop } from '@/components/backdrop';
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
 import { CelebrationBurst } from '@/components/celebration-burst';
@@ -206,16 +207,15 @@ export function DetailSection({ title, count, children }: { title: string; count
 
 /** When the item can't be loaded or no longer exists. */
 export function DetailMissing({ error, onBack, onHome }: { error?: Error; onBack: () => void; onHome: () => void }) {
-  const { colors } = useTheme();
   return (
-    <View style={[styles.screen, { backgroundColor: colors.background }]}>
+    <Backdrop style={styles.screen}>
       <TopBar leading={{ icon: 'arrow_back', label: 'Back', onPress: onBack }} />
       <View style={styles.missing}>
         <AppText variant="heading">{error ? 'This couldn’t be loaded' : 'This isn’t here any more'}</AppText>
         <AppText tone="secondary">{error ? error.message : 'It may have been deleted.'}</AppText>
         <Button label="Back to Home" onPress={onHome} />
       </View>
-    </View>
+    </Backdrop>
   );
 }
 

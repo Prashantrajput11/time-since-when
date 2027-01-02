@@ -7,18 +7,19 @@ import { Icon } from '@/components/icon';
 import { PillButton } from '@/components/pill-button';
 import { SectionHeader } from '@/components/section-header';
 import type { IconName } from '@/domain/models';
+import { usePro } from '@/features/pro/pro-state';
 import { formatCount } from '@/lib/format-date';
-import { canPinWidgets, getPlacedWidgets, pinWidget, widgetsSupported, type PlacedWidgets, type WidgetSize } from '@/services/widgets';
+import { getPlacedWidgets, openWidgetStudio, widgetsSupported, type PlacedWidgets, type WidgetSize } from '@/services/widgets';
 import { spacing, useTheme } from '@/theme';
 
-/** Labels as the home screen's widget list shows them (the module's strings.xml), so they're easy to find there. */
-const SIZES: readonly { size: WidgetSize; label: string; caption: string; icon: IconName }[] = [
-  { size: 'small', label: 'One day', caption: 'Small: one item', icon: 'crop_square' },
-  { size: 'medium', label: 'A few days', caption: 'Medium: up to three, side by side', icon: 'view_column' },
-  { size: 'large', label: 'Your days', caption: 'Large: a list of up to eight', icon: 'view_agenda' },
+/** Names as the home screen's widget list shows them (the module's strings.xml), so they're easy to find there. */
+const WIDGETS: readonly { size: WidgetSize; label: string; caption: string; icon: IconName }[] = [
+  { size: 'small', label: 'Poster', caption: 'One day in one of 16 designs, at any size', icon: 'crop_square' },
+  { size: 'medium', label: 'Journey', caption: 'A bar that fills as the day gets closer', icon: 'flight' },
+  { size: 'large', label: 'Coming up', caption: 'Your next few days in a list', icon: 'view_agenda' },
 ];
 
-/** Settings → Home screen widgets: the three sizes, how many are placed, and how to add one. Android only. */
+/** Settings → Home screen widgets: the three widgets, how many are placed, and the studio to design one. Android only. */
 export function WidgetSettings() {
   return widgetsSupported ? <WidgetSettingsCard /> : null;
 }
@@ -45,20 +46,22 @@ function usePlacedWidgets(): PlacedWidgets | null {
 
 function WidgetSettingsCard() {
   const { colors } = useTheme();
+  const { shown: proShown } = usePro();
   const placed = usePlacedWidgets();
-  const [canPin] = useState(canPinWidgets);
 
-  const how = 'touch and hold an empty spot on your home screen, tap Widgets, and find Days Tracker.';
   const guidance = [
-    canPin ? `You can also ${how}` : `To add one, ${how}`,
-    'Each one counts the days by itself, even when the app is closed. To change what a widget shows, touch and hold it.',
-  ].join(' ');
+    'Design one here and add it, or touch and hold an empty spot on your home screen, tap Widgets, and find Days Tracker.',
+    'Each one counts the days by itself, even when the app is closed. To change a widget, touch and hold it.',
+    proShown ? 'Nine of the poster designs and the fonts come with Pro.' : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
 
   return (
     <View style={styles.section}>
       <SectionHeader title="Home screen widgets" />
       <Card style={styles.card}>
-        {SIZES.map(({ size, label, caption, icon }, index) => {
+        {WIDGETS.map(({ size, label, caption, icon }, index) => {
           const count = placed?.[size] ?? 0;
           const status = count === 0 ? caption : `${caption} · ${formatCount(count)} on your home screen`;
           return (
@@ -74,13 +77,11 @@ function WidgetSettingsCard() {
                     </AppText>
                   </View>
                 </View>
-                {canPin ? (
-                  <PillButton
-                    label="Add"
-                    accessibilityLabel={`Add the “${label}” widget to your home screen`}
-                    onPress={() => void pinWidget(size).catch(() => {})}
-                  />
-                ) : null}
+                <PillButton
+                  label="Design"
+                  accessibilityLabel={`Design a “${label}” widget and add it to your home screen`}
+                  onPress={() => openWidgetStudio(size)}
+                />
               </View>
             </View>
           );

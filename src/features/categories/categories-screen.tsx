@@ -3,6 +3,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppText } from '@/components/app-text';
+import { Backdrop } from '@/components/backdrop';
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
 import { Icon } from '@/components/icon';
@@ -41,7 +42,7 @@ export function CategoriesScreen() {
   const open = (category: Category) => router.push({ pathname: '/category/[id]', params: { id: category.id } });
 
   return (
-    <View style={[styles.screen, { backgroundColor: colors.background }]}>
+    <Backdrop style={styles.screen}>
       <TopBar leading={{ icon: 'arrow_back', label: 'Back', onPress: () => router.back() }} title="Categories" />
       <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.xxl }]}>
         {categories.status === 'error' ? (
@@ -88,7 +89,7 @@ export function CategoriesScreen() {
           ))}
         </View>
       </ScrollView>
-    </View>
+    </Backdrop>
   );
 }
 

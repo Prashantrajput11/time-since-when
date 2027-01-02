@@ -22,6 +22,7 @@ Release builds are made on your own laptop with Gradle. There is no EAS Build fo
    ```
 
 4. Install the packages: `npm install`.
+5. Put RevenueCat's public Google key in `.env.local` (git-ignored), as `EXPO_PUBLIC_REVENUECAT_ANDROID_KEY=goog_…`. It's in RevenueCat → Days Tracker → API keys. Without it the build has no Pro. The same value must be an EAS environment variable for production and preview (`npx eas-cli@latest env:list`), or over-the-air updates ship without it.
 
 You don't need to edit any path. [plugins/with-release-signing.js](../plugins/with-release-signing.js) reads `~/keystores/days-tracker-upload.properties` by itself. If the `storeFile` path in it doesn't exist (another laptop's username), it uses the `.jks` next to the `.properties` file. To keep the key somewhere else, add `DAYS_TRACKER_SIGNING=/path/to/days-tracker-upload.properties` to `~/.gradle/gradle.properties`.
 
@@ -54,6 +55,30 @@ You don't need to edit any path. [plugins/with-release-signing.js](../plugins/wi
 
 5. **Upload:** Play Console → Days Tracker → Test and release → Production → Create new release. Upload the `.aab`, write the release notes, then Next → Save → Publishing overview → Send changes for review.
 6. **Tidy up:** commit the version bump and push. Delete `android/`, which is generated and git-ignored, or leave it: the next `prebuild --clean` replaces it.
+
+## A test APK for your own phone
+
+For trying a build before it goes to Play, with no upload key needed. It's signed with the public debug key, so it can't update the Play version: uninstall that first (sign in with Google before, so the days come back).
+
+1. Write a signing file outside the repo, say `/tmp/debug-signing.properties`, pointing at the debug key that `prebuild` creates:
+
+   ```properties
+   storeFile=/full/path/to/days-tracker/android/app/debug.keystore
+   storePassword=android
+   keyAlias=androiddebugkey
+   keyPassword=android
+   ```
+
+2. Build. `EXPO_PUBLIC_PRO_PREVIEW=1` shows Pro with sample prices (the Pro card, the paywall, the Pro themes to try) when there's no RevenueCat key. It sells nothing. Never set it for a Play build.
+
+   ```bash
+   npx expo prebuild -p android --clean
+   cd android && EXPO_PUBLIC_PRO_PREVIEW=1 ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a -PDAYS_TRACKER_SIGNING=/tmp/debug-signing.properties "-Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m" "-Dkotlin.daemon.jvm.options=-Xmx3072m,-XX:MaxMetaspaceSize=1024m"
+   ```
+
+   The APK is `android/app/build/outputs/apk/release/app-release.apk`, for 64-bit ARM phones (nearly all of them).
+
+3. Run `npx expo prebuild -p android --clean` again before a Play build, so nothing from the test build is left.
 
 ## Over-the-air updates
 

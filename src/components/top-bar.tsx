@@ -29,6 +29,8 @@ export function TopBar({ leading, title, actions, overlay, scrolled }: TopBarPro
   const insets = useSafeAreaInsets();
   const solid = scrolled === true;
   const titleShown = scrolled !== false;
+  // Clear until solid, so a Pro theme's gradient carries on behind it. The bar
+  // always sits at the top of a screen's Backdrop, never over content.
   return (
     <View
       style={[
@@ -36,7 +38,7 @@ export function TopBar({ leading, title, actions, overlay, scrolled }: TopBarPro
         { paddingTop: insets.top + spacing.sm },
         overlay
           ? styles.overlay
-          : { backgroundColor: solid ? colors.surface : colors.background, borderBottomColor: solid ? colors.border : 'transparent' },
+          : { backgroundColor: solid ? colors.surface : 'transparent', borderBottomColor: solid ? colors.border : 'transparent' },
       ]}
     >
       <IconButton

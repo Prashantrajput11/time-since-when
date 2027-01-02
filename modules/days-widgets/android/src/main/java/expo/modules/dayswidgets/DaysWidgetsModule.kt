@@ -33,6 +33,16 @@ class DaysWidgetsModule : Module() {
       Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && AppWidgetManager.getInstance(context).isRequestPinAppWidgetSupported
     }
 
+    /** Opens the widget studio to design a new widget of [size], showing [itemKey] ('event:<id>') if given. */
+    Function("openStudio") { size: String, itemKey: String? ->
+      val widgetSize = WidgetSize.of(size) ?: return@Function false
+      val activity = appContext.currentActivity
+      val intent = WidgetConfigActivity.newIntent(activity ?: context, widgetSize, itemKey)
+      // From the app's screen it opens over the app, so Back returns there.
+      if (activity != null) activity.startActivity(intent) else context.startActivity(intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+      true
+    }
+
     /** Asks the home screen to add a widget. True if it showed its prompt. */
     AsyncFunction("pinWidget") { size: String ->
       val widgetSize = WidgetSize.of(size) ?: return@AsyncFunction false

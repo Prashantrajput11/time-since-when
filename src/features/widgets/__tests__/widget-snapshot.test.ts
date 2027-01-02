@@ -197,6 +197,41 @@ describe('buildWidgetSnapshot', () => {
     expect(snapshot.items).toEqual([]);
   });
 
+  it('tells the widget studio about Pro, with a link to it', () => {
+    expect(build({}).pro).toBe(false);
+    const snapshot = build({ pro: true });
+    expect(snapshot.pro).toBe(true);
+    expect(snapshot.proLink).toBe('daystracker://pro');
+  });
+
+  it('says when each countdown was added, and passes on stored cover photos only', () => {
+    const stored = 'file:///data/user/0/app/files/covers/abc.jpg';
+    const snapshot = build({
+      events: [
+        event({ id: 'goa', coverImageUri: stored }),
+        event({ id: 'gallery', coverImageUri: 'content://media/external/images/1' }),
+        event({ id: 'us', type: 'since', eventDate: '2020-02-14', coverImageUri: stored }),
+      ],
+    });
+    expect(snapshot.items[0]).toEqual(expect.objectContaining({ from: '2026-11-20', photo: stored }));
+    expect(snapshot.items[1]).toEqual(expect.objectContaining({ photo: null }));
+    expect(snapshot.items[2]).toEqual(expect.objectContaining({ kind: 'since', photo: stored }));
+  });
+
+  it('lists each activity’s logs from the last week, once a day', () => {
+    const snapshot = build({
+      activities: [activity({ id: 'gym', title: 'Gym' }, '2026-12-10')],
+      recentLogs: [
+        { activityId: 'gym', occurrenceDate: '2026-12-10' },
+        { activityId: 'gym', occurrenceDate: '2026-12-05' },
+        { activityId: 'gym', occurrenceDate: '2026-12-10' },
+        { activityId: 'gym', occurrenceDate: '2026-12-04' },
+        { activityId: 'other', occurrenceDate: '2026-12-09' },
+      ],
+    });
+    expect(snapshot.items[0]).toEqual(expect.objectContaining({ key: 'activity:gym', recent: ['2026-12-05', '2026-12-10'] }));
+  });
+
   it('is plain JSON, as the widget reads it', () => {
     const snapshot = build({ events: [event({ id: 'a', recurrence: rule('monthly', 6, '2030-01-01') })] });
     expect(JSON.parse(JSON.stringify(snapshot))).toEqual(snapshot);

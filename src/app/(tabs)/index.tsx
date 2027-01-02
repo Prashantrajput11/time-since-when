@@ -5,6 +5,7 @@ import Animated, { FadeIn, FadeInDown, FadeOut, LayoutAnimationConfig, LinearTra
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppText, Em } from '@/components/app-text';
+import { Backdrop } from '@/components/backdrop';
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
 import { Fab, FAB_CLEARANCE } from '@/components/fab';
@@ -177,7 +178,7 @@ export default function HomeScreen() {
   const changed = filtering || sort !== 'smart';
 
   return (
-    <View style={[styles.screen, { backgroundColor: colors.background }]}>
+    <Backdrop style={styles.screen}>
       <ScrollView
         scrollEventThrottle={32}
         onScroll={(event) => {
@@ -319,7 +320,7 @@ export default function HomeScreen() {
         onFavouritesOnlyChange={setFavouritesOnly}
       />
       {snackbar.element}
-    </View>
+    </Backdrop>
   );
 }
 

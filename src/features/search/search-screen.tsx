@@ -4,6 +4,7 @@ import { FlatList, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppText } from '@/components/app-text';
+import { Backdrop } from '@/components/backdrop';
 import { Card } from '@/components/card';
 import { ChipGroup } from '@/components/chip-group';
 import { Icon } from '@/components/icon';
@@ -107,7 +108,7 @@ export function SearchScreen() {
   );
 
   return (
-    <View style={[styles.screen, { backgroundColor: colors.background, paddingTop: insets.top + spacing.sm }]}>
+    <Backdrop style={[styles.screen, { paddingTop: insets.top + spacing.sm }]}>
       <View style={styles.bar}>
         <IconButton icon="arrow_back" label="Back" onPress={() => router.back()} />
         {/* Outlined in the accent while it has the keyboard, so it's clear where typing goes. */}
@@ -149,7 +150,7 @@ export function SearchScreen() {
           <HomeItemRow item={item} category={categoryOf(item.categoryId)} onPress={() => router.push(itemHref(item))} />
         )}
       />
-    </View>
+    </Backdrop>
   );
 }
 

@@ -55,13 +55,22 @@
       </intent-filter>
     </receiver>
 
-    <!-- Opened by the home screen when a widget is added or changed, so it must be exported. -->
+    <!-- Told when the home screen has added a widget the studio asked for. Not exported: only our own PendingIntent reaches it. -->
+    <receiver
+      android:name="expo.modules.dayswidgets.WidgetPinnedReceiver"
+      android:exported="false" />
+
+    <!--
+      The widget studio. Opened by the home screen when a widget is added or changed, so it
+      must be exported; the app opens it too, to design a new widget.
+    -->
     <activity
       android:name="expo.modules.dayswidgets.WidgetConfigActivity"
       android:exported="true"
       android:excludeFromRecents="true"
       android:label="@string/days_widgets_config_label"
       android:taskAffinity=""
+      android:windowSoftInputMode="adjustResize"
       android:theme="@style/DaysWidgets.Config">
       <intent-filter>
         <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />

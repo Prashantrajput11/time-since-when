@@ -99,6 +99,12 @@ internal class WidgetItem(
   val lastDone: Long? = null,
   /** Activities: when the target says it's next due. */
   val due: Long? = null,
+  /** Countdowns: the day it was added, where the wait began (for progress). */
+  val from: Long? = null,
+  /** Countdowns: the cover photo, a file in the app's own storage. */
+  val photo: String? = null,
+  /** Activities: the days logged lately, for the streak squares. */
+  val recent: List<Long> = emptyList(),
 )
 
 internal class Snapshot(
@@ -106,6 +112,10 @@ internal class Snapshot(
   val accent: Shades<AccentColours>? = null,
   /** Opens the app's "new countdown" screen. */
   val newLink: String? = null,
+  /** Days Tracker Pro is owned: the Pro designs and fonts show. */
+  val pro: Boolean = false,
+  /** Opens the app's Pro screen. */
+  val proLink: String? = null,
 )
 
 /** Numbers and dates in the phone's language. */
@@ -117,6 +127,39 @@ internal interface Words {
 
   /** '14 Feb 2020' */
   fun fullDate(day: Long): String
+
+  /** '25 Dec' */
+  fun dayMonth(day: Long): String
+
+  /** 'December' */
+  fun monthName(day: Long): String
+}
+
+/** Where an item stands today, which the widget designs word in their own ways. */
+internal enum class Phase {
+  /** A countdown still to come, or a since day that hasn't started. */
+  UPCOMING,
+
+  /** A countdown's day is today. */
+  TODAY,
+
+  /** A countdown whose last date has passed. */
+  DONE,
+
+  /** Counting up from a since day. */
+  SINCE,
+
+  /** An activity, some days after its last log. */
+  ACTIVITY,
+
+  /** An activity logged today. */
+  ACTIVITY_TODAY,
+
+  /** An activity that was never logged. */
+  NOT_YET,
+
+  /** A repeating countdown past the dates the app listed: only the app can work out the next. */
+  STALE,
 }
 
 /** How one item looks today. */
@@ -134,6 +177,11 @@ internal class ItemView(
   val rank: LongArray,
   /** The line is a warning (an overdue activity), shown in the danger colour as in the app. */
   val urgent: Boolean = false,
+  val phase: Phase = Phase.UPCOMING,
+  /** The number of days behind [value], when it is one. */
+  val days: Long? = null,
+  /** The day it's about: the next date, the last one, the start or the last log. */
+  val date: Long? = null,
 ) {
   /** A word, which needs a smaller size than a number. */
   val isWord: Boolean get() = value.any(Char::isLetter)
@@ -154,21 +202,21 @@ private fun describeCountdown(item: WidgetItem, today: Long, words: Words): Item
   if (next != null) {
     val line = words.shortDate(next) + repeat
     val left = next - today
-    if (left == 0L) return ItemView(item, "Today", "", line, "${item.title}, today, $line", longArrayOf(0, 0, 0))
+    if (left == 0L) return ItemView(item, "Today", "", line, "${item.title}, today, $line", longArrayOf(0, 0, 0), phase = Phase.TODAY, days = 0, date = next)
     val value = words.count(left)
     val unit = "${dayUnit(left)} left"
-    return ItemView(item, value, unit, line, "${item.title}, $value $unit, $line", longArrayOf(1, 0, left))
+    return ItemView(item, value, unit, line, "${item.title}, $value $unit, $line", longArrayOf(1, 0, left), phase = Phase.UPCOMING, days = left, date = next)
   }
   val last = (item.dates + listOfNotNull(item.last)).filter { it < today }.maxOrNull()
   if (item.more || last == null) {
     // The series goes on past the dates the app listed: only the app can work out the next one.
-    return ItemView(item, "–", "", "Open Days Tracker to update", "${item.title}, open Days Tracker to update", longArrayOf(5, 0, 0))
+    return ItemView(item, "–", "", "Open Days Tracker to update", "${item.title}, open Days Tracker to update", longArrayOf(5, 0, 0), phase = Phase.STALE, date = last)
   }
   val ago = today - last
   val value = words.count(ago)
   val unit = "${dayUnit(ago)} ago"
   val line = words.shortDate(last) + repeat
-  return ItemView(item, value, unit, line, "${item.title}, $value $unit, done, $line", longArrayOf(4, 0, ago))
+  return ItemView(item, value, unit, line, "${item.title}, $value $unit, done, $line", longArrayOf(4, 0, ago), phase = Phase.DONE, days = ago, date = last)
 }
 
 private fun describeSince(item: WidgetItem, today: Long, words: Words): ItemView {
@@ -178,17 +226,17 @@ private fun describeSince(item: WidgetItem, today: Long, words: Words): ItemView
   return if (days < 0) {
     val value = words.count(-days)
     val unit = "${dayUnit(-days)} to go"
-    ItemView(item, value, unit, line, "${item.title}, $value $unit, $line", longArrayOf(1, 0, -days))
+    ItemView(item, value, unit, line, "${item.title}, $value $unit, $line", longArrayOf(1, 0, -days), phase = Phase.UPCOMING, days = -days, date = start)
   } else {
     val value = words.count(days)
     val unit = dayUnit(days)
-    ItemView(item, value, unit, line, "${item.title}, $value $unit, $line", longArrayOf(3, 0, days))
+    ItemView(item, value, unit, line, "${item.title}, $value $unit, $line", longArrayOf(3, 0, days), phase = Phase.SINCE, days = days, date = start)
   }
 }
 
 private fun describeActivity(item: WidgetItem, today: Long, words: Words): ItemView {
   val lastDone = item.lastDone
-    ?: return ItemView(item, "Not yet", "", "Waiting for the first log", "${item.title}, not logged yet", longArrayOf(2, 2, 0))
+    ?: return ItemView(item, "Not yet", "", "Waiting for the first log", "${item.title}, not logged yet", longArrayOf(2, 2, 0), phase = Phase.NOT_YET)
 
   val since = today - lastDone
   val (value, unit, spoken) =
@@ -218,7 +266,13 @@ private fun describeActivity(item: WidgetItem, today: Long, words: Words): ItemV
   }.joinToString(", ")
 
   val rank = if (dueIn != null) longArrayOf(2, 0, dueIn) else longArrayOf(2, 1, -since)
-  return ItemView(item, value, unit, line, summary, rank, urgent = dueIn != null && dueIn < 0)
+  return ItemView(
+    item, value, unit, line, summary, rank,
+    urgent = dueIn != null && dueIn < 0,
+    phase = if (since <= 0) Phase.ACTIVITY_TODAY else Phase.ACTIVITY,
+    days = maxOf(since, 0),
+    date = lastDone,
+  )
 }
 
 /**
@@ -249,36 +303,14 @@ internal enum class WidgetTheme(val id: String) {
   }
 }
 
-internal enum class WidgetBackground(val id: String) {
-  /** The app's cream (or espresso) paper. */
-  PAPER("paper"),
-
-  /** The item's colour on the small widget; the accent tint on the others. */
-  COLOUR("colour"),
-
-  /** Paper, partly see-through. */
-  CLEAR("clear");
-
-  companion object {
-    fun of(id: String?) = entries.firstOrNull { it.id == id } ?: PAPER
-  }
-}
-
-internal enum class WidgetLayout(val id: String) {
-  DETAILED("detailed"), COMPACT("compact");
-
-  companion object {
-    fun of(id: String?) = entries.firstOrNull { it.id == id } ?: DETAILED
-  }
-}
-
-/** What one placed widget shows, chosen in [WidgetConfigActivity]. */
+/** What one placed widget shows, chosen in the studio ([WidgetConfigActivity]). */
 internal data class WidgetConfig(
   /** Item keys in the order picked. Empty means automatic: Home's order. */
   val keys: List<String> = emptyList(),
-  val theme: WidgetTheme = WidgetTheme.SYSTEM,
-  val background: WidgetBackground = WidgetBackground.PAPER,
-  val layout: WidgetLayout = WidgetLayout.DETAILED,
+  /** The Coming up list: light or dark paper (match phone for widgets set up before the studio). */
+  val theme: WidgetTheme = WidgetTheme.LIGHT,
+  /** The poster and journey widgets: the design and its options. */
+  val style: WidgetStyle = WidgetStyle(),
 ) {
   val isAutomatic: Boolean get() = keys.isEmpty()
 }

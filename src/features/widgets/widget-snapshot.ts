@@ -5,11 +5,13 @@ import {
   occurrencesBetween,
   previousOccurrence,
   statsFromSummary,
+  today as dateOn,
   type CivilDate,
   type RecurrenceRule,
 } from '@/domain/calculations';
-import type { AccentKey, Category, DayEvent } from '@/domain/models';
+import type { AccentKey, ActivityOccurrence, Category, DayEvent } from '@/domain/models';
 import { resolveLook, type ItemKind } from '@/features/common/look';
+import { isStoredCover } from '@/features/events/cover-paths';
 import { describeRule } from '@/features/events/event-view';
 import type { ActivityWithLogs } from '@/services/database';
 import { accents, palette } from '@/theme/tokens';
@@ -22,7 +24,10 @@ import { accents, palette } from '@/theme/tokens';
  * Change the format here and in WidgetStore.kt together, and bump the version.
  */
 
-export const WIDGET_SNAPSHOT_VERSION = 1;
+export const WIDGET_SNAPSHOT_VERSION = 2;
+
+/** How many days of logs an activity lists, for the Streak design's week of squares. */
+export const WIDGET_RECENT_DAYS = 7;
 
 /** How far ahead a repeating countdown's dates are listed. */
 export const WIDGET_HORIZON_DAYS = 5 * 365;
@@ -60,6 +65,10 @@ interface WidgetItemBase {
 
 export interface WidgetCountdown extends WidgetItemBase {
   kind: 'countdown';
+  /** The day it was added, where the wait began: the designs' progress bars fill from it. */
+  from: CivilDate | null;
+  /** Its cover photo, a file in the app's storage, for the photo designs. */
+  photo: string | null;
   /** The next dates from today, ascending. */
   dates: CivilDate[];
   /** The last date before today, for "Done, N days ago". */
@@ -73,6 +82,7 @@ export interface WidgetCountdown extends WidgetItemBase {
 export interface WidgetSince extends WidgetItemBase {
   kind: 'since';
   start: CivilDate;
+  photo: string | null;
 }
 
 export interface WidgetActivity extends WidgetItemBase {
@@ -80,6 +90,8 @@ export interface WidgetActivity extends WidgetItemBase {
   lastDone: CivilDate | null;
   /** When the target says it's next due. */
   due: CivilDate | null;
+  /** The days it was logged in the last week, ascending, once each. */
+  recent: CivilDate[];
 }
 
 export type WidgetItem = WidgetCountdown | WidgetSince | WidgetActivity;
@@ -91,6 +103,10 @@ export interface WidgetSnapshot {
   accent: Shades<WidgetAccent>;
   /** Opens the app's "new countdown" screen, for an empty widget. */
   newLink: string;
+  /** Days Tracker Pro is owned, so the Pro widget designs and fonts show. */
+  pro: boolean;
+  /** Opens the Pro screen, from the widget studio. */
+  proLink: string;
   items: WidgetItem[];
 }
 
@@ -104,7 +120,19 @@ export interface WidgetSnapshotInput {
   today: CivilDate;
   /** Turns an app path into a deep link, e.g. Linking.createURL. */
   link: (path: string) => string;
+  pro?: boolean;
+  /** Logs from the last [WIDGET_RECENT_DAYS] days. */
+  recentLogs?: readonly Pick<ActivityOccurrence, 'activityId' | 'occurrenceDate'>[];
 }
+
+/** The local day a timestamp falls on; null if it isn't one. */
+function dayOf(timestamp: string): CivilDate | null {
+  const date = new Date(timestamp);
+  return Number.isNaN(date.getTime()) ? null : dateOn(date);
+}
+
+/** A cover the widgets can open: one copied into the app's storage. */
+const widgetPhoto = (uri: string | null) => (uri && uri.startsWith('file://') && isStoredCover(uri) ? uri : null);
 
 /** A countdown's coming dates, and its last one for when they have all passed. */
 export function countdownDates(
@@ -126,8 +154,16 @@ export function countdownDates(
   return { dates, last, more };
 }
 
-export function buildWidgetSnapshot({ events, activities, categories, accent, today, link }: WidgetSnapshotInput): WidgetSnapshot {
+export function buildWidgetSnapshot({ events, activities, categories, accent, today, link, pro = false, recentLogs = [] }: WidgetSnapshotInput): WidgetSnapshot {
   const categoryById = new Map(categories.map((category) => [category.id, category]));
+  const weekStart = addDays(today, -(WIDGET_RECENT_DAYS - 1));
+  const recentByActivity = new Map<string, Set<CivilDate>>();
+  for (const log of recentLogs) {
+    if (compareDates(log.occurrenceDate, weekStart) < 0 || compareDates(log.occurrenceDate, today) > 0) continue;
+    const days = recentByActivity.get(log.activityId) ?? new Set<CivilDate>();
+    days.add(log.occurrenceDate);
+    recentByActivity.set(log.activityId, days);
+  }
 
   const base = (
     kind: ItemKind,
@@ -152,10 +188,13 @@ export function buildWidgetSnapshot({ events, activities, categories, accent, to
 
   const eventItems = events.map((event): WidgetItem => {
     const common = base(event.type, `/event/${event.id}`, `event:${event.id}`, event);
-    if (event.type === 'since') return { ...common, kind: 'since', start: event.eventDate };
+    const photo = widgetPhoto(event.coverImageUri);
+    if (event.type === 'since') return { ...common, kind: 'since', start: event.eventDate, photo };
     return {
       ...common,
       kind: 'countdown',
+      from: dayOf(event.createdAt),
+      photo,
       ...countdownDates(event.eventDate, event.recurrence, today),
       repeat: event.recurrence ? describeRule(event.recurrence).toLowerCase() : null,
     };
@@ -168,6 +207,7 @@ export function buildWidgetSnapshot({ events, activities, categories, accent, to
       kind: 'activity',
       lastDone: stats.lastDate,
       due: stats.nextDue,
+      recent: [...(recentByActivity.get(activity.id) ?? [])].sort(compareDates),
     };
   });
 
@@ -181,6 +221,8 @@ export function buildWidgetSnapshot({ events, activities, categories, accent, to
     createdOn: today,
     accent: shades(accent),
     newLink: link('/event/new'),
+    pro,
+    proLink: link('/pro'),
     items: [...eventItems, ...activityItems],
   };
 }

@@ -3,6 +3,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppText } from '@/components/app-text';
+import { Backdrop } from '@/components/backdrop';
 import { Icon } from '@/components/icon';
 import { SectionHeader } from '@/components/section-header';
 import { TopBar } from '@/components/top-bar';
@@ -19,7 +20,7 @@ export function IdeasScreen() {
   const open = (idea: Idea) => router.push(ideaRoute(idea));
 
   return (
-    <View style={[styles.screen, { backgroundColor: colors.background }]}>
+    <Backdrop style={styles.screen}>
       <TopBar leading={{ icon: 'arrow_back', label: 'Back', onPress: () => router.back() }} title="Ideas" />
       <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.xxl }]}>
         <AppText tone="secondary" style={styles.note}>
@@ -47,7 +48,7 @@ export function IdeasScreen() {
           </View>
         ))}
       </ScrollView>
-    </View>
+    </Backdrop>
   );
 }
 

@@ -27,6 +27,7 @@ import {
 import { defaultLook } from '@/features/common/look';
 import { LookSheet } from '@/features/common/look-pickers';
 import { activityDraftFromIdea, type ActivityIdea } from '@/features/ideas/ideas';
+import { useProOffer } from '@/features/pro/pro-state';
 import { ReminderField } from '@/features/reminders/reminder-field';
 import { useToday } from '@/hooks/use-today';
 import { formatFullDate, formatRelative } from '@/lib/format-date';
@@ -60,6 +61,7 @@ interface ActivityFormProps {
 export function ActivityForm({ original, idea, categories, lastDone = null }: ActivityFormProps) {
   const db = useSQLiteContext();
   const router = useRouter();
+  const offerPro = useProOffer();
   const today = useToday();
 
   const [reminderTime] = usePreference('reminderTime');
@@ -110,6 +112,7 @@ export function ActivityForm({ original, idea, categories, lastDone = null }: Ac
         // An idea's reminders are already on, so the switch that normally asks was never touched.
         if (idea && input.reminders) await requestNotificationPermission().catch(() => {});
         setSavedId(id);
+        offerPro(`activity:${id}`);
       }
     } catch (error) {
       setSaving(false);

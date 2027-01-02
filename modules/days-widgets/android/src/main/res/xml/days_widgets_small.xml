@@ -1,12 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- The poster: 2 × 2 to start, and any size from 1 × 1 up (the designs re-flow). -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
   android:configure="expo.modules.dayswidgets.WidgetConfigActivity"
   android:description="@string/days_widgets_small_description"
-  android:initialLayout="@layout/glance_default_loading_layout"
+  android:initialLayout="@layout/days_widgets_preview_small"
   android:minWidth="110dp"
   android:minHeight="110dp"
-  android:minResizeWidth="110dp"
-  android:minResizeHeight="110dp"
+  android:minResizeWidth="40dp"
+  android:minResizeHeight="40dp"
+  android:previewImage="@drawable/days_widgets_preview_small"
   android:previewLayout="@layout/days_widgets_preview_small"
   android:resizeMode="horizontal|vertical"
   android:targetCellWidth="2"

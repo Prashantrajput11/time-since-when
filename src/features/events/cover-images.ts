@@ -3,21 +3,19 @@ import * as ImagePicker from 'expo-image-picker';
 
 import { newId } from '@/services/database';
 
+import { COVERS_FOLDER, isStoredCover } from './cover-paths';
+
+export { isStoredCover };
+
 /**
  * Cover photos are copied into the app's own storage, so they survive the
  * user clearing their gallery and need no storage permission.
  */
-const COVERS_FOLDER = 'covers';
 
 function coversDirectory(): Directory {
   const directory = new Directory(Paths.document, COVERS_FOLDER);
   if (!directory.exists) directory.create({ intermediates: true, idempotent: true });
   return directory;
-}
-
-/** True for a photo already copied into app storage. */
-export function isStoredCover(uri: string): boolean {
-  return uri.includes(`/${COVERS_FOLDER}/`);
 }
 
 /** Opens Android's photo picker (no permission needed). Resolves to null when cancelled. */
