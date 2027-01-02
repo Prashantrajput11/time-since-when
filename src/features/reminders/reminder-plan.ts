@@ -177,6 +177,33 @@ export function planReminders(sources: readonly ReminderSource[], clock: PlanClo
     .slice(0, TOTAL);
 }
 
+/** When one choice of days, such as '1 day before', next reminds. */
+export interface ReminderDay {
+  offset: number;
+  /** The day it next fires, or null when it won't. */
+  date: CivilDate | null;
+  /** 'passed': every day it could have come has gone. 'waiting': an activity not logged yet, so nothing is due. */
+  state: 'coming' | 'passed' | 'waiting';
+}
+
+/**
+ * For each choice of days, when its next reminder comes at `time`: what the form
+ * shows. Soonest first, then the ones that won't come, earliest choice first.
+ */
+export function reminderDays(source: ReminderSource, offsets: readonly number[], time: string, clock: PlanClock): ReminderDay[] {
+  const waiting = source.kind === 'activity' && !source.lastDone;
+  const days = [...new Set(offsets)].map((offset): ReminderDay => {
+    if (waiting) return { offset, date: null, state: 'waiting' };
+    const next = remindersFor({ ...source, reminders: { offsetsDays: [offset], time } }, clock, 1)[0];
+    return next ? { offset, date: next.date, state: 'coming' } : { offset, date: null, state: 'passed' };
+  });
+  return days.sort((a, b) => {
+    if (a.date && b.date) return compareDates(a.date, b.date) || b.offset - a.offset;
+    if (a.date || b.date) return a.date ? -1 : 1;
+    return b.offset - a.offset;
+  });
+}
+
 /** 'On the day', '1 day before', '1 week before', '30 days before'. */
 export function offsetLabel(days: number): string {
   if (days === 0) return 'On the day';

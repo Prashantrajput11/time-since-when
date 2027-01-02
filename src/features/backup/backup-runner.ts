@@ -67,8 +67,8 @@ export function describeFailure(error: unknown): string {
     return 'Google Drive couldn’t be reached. Check your internet connection.';
   }
   if (error instanceof DriveError && error.kind === 'full') return 'Your Google storage is full. Free up some space.';
-  if (code === 'ERR_GOOGLE_PERMISSION') return 'Days Tracker can’t save your days without the permission Google asks about.';
-  if (code === 'ERR_GOOGLE_SIGN_IN' || error instanceof DriveError) return 'Google didn’t let Days Tracker in.';
+  if (code === 'ERR_GOOGLE_PERMISSION') return 'Day Counter can’t save your days without the permission Google asks about.';
+  if (code === 'ERR_GOOGLE_SIGN_IN' || error instanceof DriveError) return 'Google didn’t let Day Counter in.';
   return 'Something went wrong.';
 }
 

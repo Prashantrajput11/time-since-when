@@ -49,7 +49,7 @@ const HERO_WIDTH = 358;
 const HERO_HEIGHT = 170;
 
 /**
- * Days Tracker Pro (docs/DECISIONS.md): the user's own day in five Pro designs,
+ * Day Counter Pro (docs/DECISIONS.md): the user's own day in five Pro designs,
  * what Pro adds, the three plans and one button. Opened from Settings, after the
  * first save, and (later) from a Pro widget design.
  */
@@ -453,7 +453,7 @@ function Owned({ onDone }: { onDone: () => void }) {
         Every design is <Text style={styles.headlineEm}>yours</Text>
       </Text>
       <Text style={styles.ownedBody} maxFontSizeMultiplier={1.4}>
-        Thank you for supporting Days Tracker. Pick any design when you add a widget to your home screen.
+        Thank you for supporting Day Counter. Pick any design when you add a widget to your home screen.
       </Text>
       <UnlockButton label="Done" disabled={false} busy={false} onPress={onDone} />
       {manage ? (

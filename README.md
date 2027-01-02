@@ -1,4 +1,4 @@
-# Days Tracker
+# Day Counter
 
 A personal day counter for Android: countdowns to dates ahead, counters from dates behind, and activities you do regularly. All data stays on the device.
 

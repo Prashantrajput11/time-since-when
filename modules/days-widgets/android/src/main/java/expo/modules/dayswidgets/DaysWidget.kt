@@ -204,7 +204,7 @@ private fun WidgetBody(content: WidgetContent) {
     fun message(title: String, body: String) = WidgetPictures.render(context, w, h, radius) { cw, ch -> MessageArt.draw(this, fonts, title, body, cw, ch) }
     val snapshot = content.snapshot
     when {
-      snapshot == null -> Picture(message("Days Tracker", "Open the app once to see your days here."), "Days Tracker. Open the app once to see your days here.", openLink(context, null))
+      snapshot == null -> Picture(message("Day Counter", "Open the app once to see your days here."), "Day Counter. Open the app once to see your days here.", openLink(context, null))
       content.slots.isEmpty() -> Picture(message("Nothing here yet", "Add a countdown, since day or activity."), "Nothing here yet. Add a countdown, since day or activity.", openLink(context, snapshot.newLink))
       content.size == WidgetSize.LARGE -> ComingUp(content, w, h, radius, fonts)
       else -> when (val slot = content.slots.first()) {
@@ -259,7 +259,7 @@ private fun ComingUp(content: WidgetContent, w: Float, h: Float, radius: Float, 
     )
     Column(modifier = GlanceModifier.fillMaxSize()) {
       Box(
-        modifier = GlanceModifier.fillMaxWidth().height((ListLayout.PAD_TOP + ListLayout.HEADER + ListLayout.GAP / 2f).dp).clickable(openLink(context, null)).semantics { contentDescription = "$header, Days Tracker" },
+        modifier = GlanceModifier.fillMaxWidth().height((ListLayout.PAD_TOP + ListLayout.HEADER + ListLayout.GAP / 2f).dp).clickable(openLink(context, null)).semantics { contentDescription = "$header, Day Counter" },
       ) {}
       slots.forEach { slot ->
         val action: Action

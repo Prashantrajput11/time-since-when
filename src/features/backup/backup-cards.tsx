@@ -114,7 +114,7 @@ export function RestoreCard() {
   return (
     <View style={[styles.restore, { backgroundColor: colors.surface, borderColor: colors.border }]}>
       <View style={styles.restoreWords}>
-        <AppText variant="bodyStrong">Used Days Tracker before?</AppText>
+        <AppText variant="bodyStrong">Used Day Counter before?</AppText>
         <AppText variant="caption" tone="secondary">
           Sign in to bring your days back.
         </AppText>

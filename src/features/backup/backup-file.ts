@@ -97,7 +97,7 @@ function parseContents(text: string): Fields {
     throw new BackupFileError('A backup in your Google Drive is damaged and can’t be read.');
   }
   if (contents.version > BACKUP_VERSION) {
-    throw new BackupFileError('Your backup was made by a newer version of Days Tracker. Update the app to use it.', true);
+    throw new BackupFileError('Your backup was made by a newer version of Day Counter. Update the app to use it.', true);
   }
   return contents;
 }

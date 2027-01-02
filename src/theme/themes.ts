@@ -1,12 +1,14 @@
-import type { AccentKey, ThemeKey } from '@/domain/models';
+import type { AccentKey, PaletteKey, ThemeKey } from '@/domain/models';
 
-import { accents, colors, photoColors, type AccentTokens, type ColorScheme, type ColorTokens } from './tokens';
+import { accents, colors, palette, photoColors, type AccentTokens, type ColorScheme, type ColorTokens, type PaletteSwatch } from './tokens';
 
-/** Everything a theme decides, for one of light or dark. Item colours (`palette`) follow light or dark only. */
+/** Everything a theme decides, for one of light or dark. */
 export interface ThemeLook {
   colors: ColorTokens;
   /** Pro themes bring their own highlight; Classic uses the accent the user picked. */
   accent: AccentTokens;
+  /** The item colours, shaded to sit in the theme: coral stays coral, but its strip and tints suit the background. */
+  palette: Record<PaletteKey, PaletteSwatch>;
   /** Night sky at night: stars behind every screen. */
   stars: boolean;
 }
@@ -27,6 +29,50 @@ export const isProTheme = (key: ThemeKey): key is ProThemeKey => key !== 'classi
  * `backdrop`, and on `surface`, `surfaceMuted` and the accent's `tint`; so is
  * `accent.strong`, as in the Classic colours.
  */
+
+/** `b` mixed into `a`: 0 gives `a`, 1 gives `b`. Both '#RRGGBB'. */
+/** `a` moved `amount` (0 to 1) of the way to `b`, for hex colours. */
+export function mixColours(a: string, b: string, amount: number): string {
+  const channel = (hex: string, i: number) => parseInt(hex.slice(i, i + 2), 16);
+  return (
+    '#' +
+    [1, 3, 5]
+      .map((i) => Math.round(channel(a, i) + (channel(b, i) - channel(a, i)) * amount))
+      .map((c) => c.toString(16).padStart(2, '0').toUpperCase())
+      .join('')
+  );
+}
+
+/**
+ * Item colours for a theme's own surface. Tints (icon badges, chips) and the
+ * picker's swatches are the strip mixed into `surface`, so they belong to the
+ * theme instead of Classic's brown-black; icons keep Classic's ink for the scheme.
+ */
+function paletteOn(
+  surface: string,
+  strips: Record<PaletteKey, Pick<PaletteSwatch, 'strip' | 'onStrip'>>,
+  ink: Record<PaletteKey, PaletteSwatch>,
+): Record<PaletteKey, PaletteSwatch> {
+  const keys = Object.keys(strips) as PaletteKey[];
+  return Object.fromEntries(
+    keys.map((key) => {
+      const { strip, onStrip } = strips[key];
+      return [key, { tint: mixColours(surface, strip, 0.2), accent: mixColours(surface, strip, 0.42), ink: ink[key].ink, strip, onStrip }];
+    }),
+  ) as Record<PaletteKey, PaletteSwatch>;
+}
+
+/** The same strips with a different colour for their text. */
+function withStripText(
+  swatches: Record<PaletteKey, PaletteSwatch>,
+  text: (swatch: PaletteSwatch) => string,
+): Record<PaletteKey, Pick<PaletteSwatch, 'strip' | 'onStrip'>> {
+  const keys = Object.keys(swatches) as PaletteKey[];
+  return Object.fromEntries(keys.map((key) => [key, { strip: swatches[key].strip, onStrip: text(swatches[key]) }])) as Record<
+    PaletteKey,
+    Pick<PaletteSwatch, 'strip' | 'onStrip'>
+  >;
+}
 
 /** From the paywall: espresso with a warm terracotta glow, or cream with a peach one. */
 const ember: Record<ColorScheme, ThemeLook> = {
@@ -50,6 +96,7 @@ const ember: Record<ColorScheme, ThemeLook> = {
       ...photoColors,
     },
     accent: { strong: '#973F24', soft: '#E8A285', tint: '#F8DFD2', onStrong: '#FFFFFF' },
+    palette: palette.light,
     stars: false,
   },
   dark: {
@@ -72,6 +119,8 @@ const ember: Record<ColorScheme, ThemeLook> = {
       ...photoColors,
     },
     accent: { strong: '#EC9F7F', soft: '#A35E45', tint: '#3E2920', onStrong: '#1F120C' },
+    // Classic's dark colours are already this espresso.
+    palette: palette.dark,
     stars: false,
   },
 };
@@ -98,6 +147,7 @@ const terracotta: Record<ColorScheme, ThemeLook> = {
       ...photoColors,
     },
     accent: { strong: '#923F27', soft: '#E0A184', tint: '#F6D9C6', onStrong: '#FFFFFF' },
+    palette: palette.light,
     stars: false,
   },
   dark: {
@@ -120,6 +170,8 @@ const terracotta: Record<ColorScheme, ThemeLook> = {
       ...photoColors,
     },
     accent: { strong: '#F2C230', soft: '#A8801C', tint: '#6A4314', onStrong: '#2A130B' },
+    // Light strips with rust-dark text, like the butter highlight; deep ones would sink into the rust.
+    palette: paletteOn('#4A1D10', withStripText(palette.dark, () => '#2A130B'), palette.dark),
     stars: false,
   },
 };
@@ -145,6 +197,7 @@ const nightSky: Record<ColorScheme, ThemeLook> = {
       ...photoColors,
     },
     accent: { strong: '#2D3B85', soft: '#A7B1E0', tint: '#E0E4F6', onStrong: '#FFFFFF' },
+    palette: palette.light,
     stars: false,
   },
   dark: {
@@ -167,6 +220,13 @@ const nightSky: Record<ColorScheme, ThemeLook> = {
       ...photoColors,
     },
     accent: { strong: '#E9C46A', soft: '#8C7438', tint: '#3B3524', onStrong: '#1B1608' },
+    // The deep page colours of light, as on the widgets, so pages glow against the navy
+    // instead of Classic dark's pastels; stone turns slate to sit in the night.
+    palette: paletteOn(
+      '#141A38',
+      { ...withStripText(palette.light, (swatch) => (swatch.onStrip === palette.light.butter.onStrip ? '#0A0E22' : '#FFFDFA')), stone: { strip: '#5F6378', onStrip: '#FFFDFA' } },
+      palette.dark,
+    ),
     stars: true,
   },
 };
@@ -176,5 +236,5 @@ const PRO_THEMES: Record<ProThemeKey, Record<ColorScheme, ThemeLook>> = { ember,
 /** The colours a theme shows in light or dark. */
 export function themeLook(key: ThemeKey, scheme: ColorScheme, accentKey: AccentKey): ThemeLook {
   if (isProTheme(key)) return PRO_THEMES[key][scheme];
-  return { colors: colors[scheme], accent: accents[scheme][accentKey], stars: false };
+  return { colors: colors[scheme], accent: accents[scheme][accentKey], palette: palette[scheme], stars: false };
 }

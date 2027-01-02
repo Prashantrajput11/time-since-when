@@ -6,7 +6,7 @@ import { ACCENT_KEYS, THEME_KEYS, type AccentKey, type AppearancePreference, typ
 export type HomeSort = 'smart' | 'name' | 'recent';
 export type WeekStart = 'monday' | 'sunday';
 export type OnOff = 'on' | 'off';
-/** Whether Days Tracker Pro has been offered after a first save yet. */
+/** Whether Day Counter Pro has been offered after a first save yet. */
 export type ProOffer = 'waiting' | 'shown';
 /** Local time of day, 'HH:mm'. */
 export type TimeOfDay = string;

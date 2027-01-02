@@ -251,6 +251,7 @@ export function EventForm({ original, initialType = 'countdown', idea, categorie
           value={draft.reminders}
           onChange={(reminders) => update({ reminders })}
           source={draftReminderSource(draft, original?.id)}
+          look={{ icon: draft.icon, colour: draft.colour }}
           error={shown.reminders}
         />
       </FormSection>

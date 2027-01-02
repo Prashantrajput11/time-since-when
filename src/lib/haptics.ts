@@ -19,4 +19,9 @@ export const haptics = {
     if (Platform.OS === 'android') Haptics.performAndroidHapticsAsync(Haptics.AndroidHaptics.Confirm).catch(ignore);
     else if (Platform.OS === 'ios') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(ignore);
   },
+  /** The faintest click, as a wheel passes each number. */
+  tick() {
+    if (Platform.OS === 'android') Haptics.performAndroidHapticsAsync(Haptics.AndroidHaptics.Clock_Tick).catch(ignore);
+    else if (Platform.OS === 'ios') Haptics.selectionAsync().catch(ignore);
+  },
 };

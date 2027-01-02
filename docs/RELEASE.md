@@ -1,4 +1,4 @@
-# Releasing Days Tracker to Google Play
+# Releasing Day Counter to Google Play
 
 Play title: "Day Counter: Countdown widget". Package: `com.prashantdev11.daystracker`.
 
@@ -22,7 +22,7 @@ Release builds are made on your own laptop with Gradle. There is no EAS Build fo
    ```
 
 4. Install the packages: `npm install`.
-5. Put RevenueCat's public Google key in `.env.local` (git-ignored), as `EXPO_PUBLIC_REVENUECAT_ANDROID_KEY=goog_…`. It's in RevenueCat → Days Tracker → API keys. Without it the build has no Pro. The same value must be an EAS environment variable for production and preview (`npx eas-cli@latest env:list`), or over-the-air updates ship without it.
+5. Put RevenueCat's public Google key in `.env.local` (git-ignored), as `EXPO_PUBLIC_REVENUECAT_ANDROID_KEY=goog_…`. It's in RevenueCat → Day Counter → API keys. Without it the build has no Pro. The same value must be an EAS environment variable for production and preview (`npx eas-cli@latest env:list`), or over-the-air updates ship without it.
 
 You don't need to edit any path. [plugins/with-release-signing.js](../plugins/with-release-signing.js) reads `~/keystores/days-tracker-upload.properties` by itself. If the `storeFile` path in it doesn't exist (another laptop's username), it uses the `.jks` next to the `.properties` file. To keep the key somewhere else, add `DAYS_TRACKER_SIGNING=/path/to/days-tracker-upload.properties` to `~/.gradle/gradle.properties`.
 
@@ -53,7 +53,7 @@ You don't need to edit any path. [plugins/with-release-signing.js](../plugins/wi
    keytool -printcert -jarfile app/build/outputs/bundle/release/app-release.aab | grep SHA256
    ```
 
-5. **Upload:** Play Console → Days Tracker → Test and release → Production → Create new release. Upload the `.aab`, write the release notes, then Next → Save → Publishing overview → Send changes for review.
+5. **Upload:** Play Console → Day Counter → Test and release → Production → Create new release. Upload the `.aab`, write the release notes, then Next → Save → Publishing overview → Send changes for review.
 6. **Tidy up:** commit the version bump and push. Delete `android/`, which is generated and git-ignored, or leave it: the next `prebuild --clean` replaces it.
 
 ## A test APK for your own phone

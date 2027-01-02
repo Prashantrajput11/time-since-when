@@ -82,7 +82,7 @@ export type AccentKey = (typeof ACCENT_KEYS)[number];
 
 /**
  * The app's look (Settings → Theme). Classic is the plain light and dark look,
- * with the accent the user picks; the others are Days Tracker Pro's gradient
+ * with the accent the user picks; the others are Day Counter Pro's gradient
  * themes, each with its own light and dark version and highlight colour.
  */
 export const THEME_KEYS = ['classic', 'ember', 'terracotta', 'nightSky'] as const;

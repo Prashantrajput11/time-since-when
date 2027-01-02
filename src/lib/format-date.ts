@@ -26,6 +26,12 @@ export const formatLongDateWithYear = (date: CivilDate) =>
 /** 'Fri, 25 Dec' */
 export const formatShortDate = (date: CivilDate) => format(date, { weekday: 'short', day: 'numeric', month: 'short' });
 
+/** 'Fri, 25 Dec', with the year when it isn't `today`'s: 'Sat, 22 Jan 2028'. */
+export const formatShortDateFrom = (date: CivilDate, today: CivilDate) =>
+  parseDate(date).year === parseDate(today).year
+    ? formatShortDate(date)
+    : format(date, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+
 /** '14 Feb 2020' */
 export const formatFullDate = (date: CivilDate) => format(date, { day: 'numeric', month: 'short', year: 'numeric' });
 

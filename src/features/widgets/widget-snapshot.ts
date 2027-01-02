@@ -103,7 +103,7 @@ export interface WidgetSnapshot {
   accent: Shades<WidgetAccent>;
   /** Opens the app's "new countdown" screen, for an empty widget. */
   newLink: string;
-  /** Days Tracker Pro is owned, so the Pro widget designs and fonts show. */
+  /** Day Counter Pro is owned, so the Pro widget designs and fonts show. */
   pro: boolean;
   /** Opens the Pro screen, from the widget studio. */
   proLink: string;

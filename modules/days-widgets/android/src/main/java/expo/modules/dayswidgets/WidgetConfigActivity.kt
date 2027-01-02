@@ -213,7 +213,7 @@ class WidgetConfigActivity : ComponentActivity() {
     finish()
   }
 
-  /** Keeps the design for when the studio opens next, and shows Days Tracker Pro in the app. */
+  /** Keeps the design for when the studio opens next, and shows Day Counter Pro in the app. */
   private fun getPro(config: WidgetConfig, link: String?) {
     WidgetStore.saveDraft(this, config)
     val intent = link?.let { Intent(Intent.ACTION_VIEW, Uri.parse(it)).setPackage(packageName) }
@@ -503,7 +503,7 @@ private fun StudioScreen(
       title = { Text("Add it from your home screen", style = Studio.style(18, FontWeight.SemiBold, family = Studio.titles)) },
       text = {
         Text(
-          "Your home screen doesn't let apps add widgets. Touch and hold an empty spot on it, tap Widgets, and find Days Tracker. The design you made is waiting there.",
+          "Your home screen doesn't let apps add widgets. Touch and hold an empty spot on it, tap Widgets, and find Day Counter. The design you made is waiting there.",
           style = Studio.style(14, colour = Studio.secondary),
         )
       },
@@ -581,7 +581,7 @@ private fun TabButton(label: String, selected: Boolean, modifier: Modifier, onCl
 @Composable
 private fun ItemChooser(size: WidgetSize, views: List<ItemView>, hasSnapshot: Boolean, keys: List<String>, onOpen: () -> Unit, onOpenApp: () -> Unit) {
   val label = when {
-    views.isEmpty() -> if (hasSnapshot) "Add a day in the app first" else "Open Days Tracker first"
+    views.isEmpty() -> if (hasSnapshot) "Add a day in the app first" else "Open Day Counter first"
     keys.isEmpty() -> if (size == WidgetSize.LARGE) "What's coming up" else "What's next, automatically"
     size == WidgetSize.LARGE -> "${keys.size} you picked"
     else -> views.firstOrNull { it.item.key == keys.first() }?.item?.title ?: "What's next, automatically"

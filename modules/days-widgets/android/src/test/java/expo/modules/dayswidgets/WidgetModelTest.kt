@@ -119,7 +119,7 @@ class WidgetModelTest {
   fun seriesThatOutranItsListedDatesAsksForTheApp() {
     val v = view(countdown("Daily", "2026-10-01", "2026-10-02", more = true))
     assertEquals("–", v.value)
-    assertEquals("Open Days Tracker to update", v.line)
+    assertEquals("Open Day Counter to update", v.line)
   }
 
   @Test

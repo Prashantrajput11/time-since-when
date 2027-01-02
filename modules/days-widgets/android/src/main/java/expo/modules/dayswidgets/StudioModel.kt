@@ -224,7 +224,7 @@ internal fun poster(view: ItemView, template: Template, today: Long, words: Word
     Phase.SINCE -> if (template == Template.BOARDING) "AWAY FOR" else plural(n, "DAY SINCE", "DAYS SINCE")
     Phase.ACTIVITY, Phase.ACTIVITY_TODAY -> "LAST DONE"
     Phase.NOT_YET -> "NOT YET"
-    Phase.STALE -> "DAYS TRACKER"
+    Phase.STALE -> "DAY COUNTER"
   }
 
   val todayYear = CivilDay.parts(today)[0]
@@ -241,7 +241,7 @@ internal fun poster(view: ItemView, template: Template, today: Long, words: Word
     val year = CivilDay.parts(it)[0]
     val name = words.monthName(it).uppercase(Locale.getDefault())
     if (year == todayYear) name else "$name $year"
-  } ?: "DAYS TRACKER"
+  } ?: "DAY COUNTER"
 
   val progress: Float?
   val progressNote: String?

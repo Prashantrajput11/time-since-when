@@ -50,7 +50,7 @@ function WidgetSettingsCard() {
   const placed = usePlacedWidgets();
 
   const guidance = [
-    'Design one here and add it, or touch and hold an empty spot on your home screen, tap Widgets, and find Days Tracker.',
+    'Design one here and add it, or touch and hold an empty spot on your home screen, tap Widgets, and find Day Counter.',
     'Each one counts the days by itself, even when the app is closed. To change a widget, touch and hold it.',
     proShown ? 'Nine of the poster designs and the fonts come with Pro.' : '',
   ]

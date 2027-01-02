@@ -71,41 +71,6 @@ export function ChipGroup<T extends string>({ options, value, onChange, accessib
   );
 }
 
-interface ToggleChipGroupProps<T extends string | number> {
-  options: readonly { value: T; label: string }[];
-  values: readonly T[];
-  onChange: (values: T[]) => void;
-  accessibilityLabel: string;
-}
-
-/** Pick any number: pills that wrap, each chosen one filled with the accent and ticked. */
-export function ToggleChipGroup<T extends string | number>({ options, values, onChange, accessibilityLabel }: ToggleChipGroupProps<T>) {
-  const { colors, accent } = useTheme();
-  return (
-    <View accessibilityLabel={accessibilityLabel} style={styles.group}>
-      {options.map((option) => {
-        const selected = values.includes(option.value);
-        return (
-          <Pressable
-            key={String(option.value)}
-            accessibilityRole="checkbox"
-            accessibilityState={{ checked: selected }}
-            accessibilityLabel={option.label}
-            android_ripple={{ color: colors.ripple }}
-            onPress={() => onChange(selected ? values.filter((value) => value !== option.value) : [...values, option.value])}
-            style={[styles.chip, { backgroundColor: selected ? accent.strong : colors.surfaceMuted }]}
-          >
-            {selected ? <Icon name="check" color={accent.onStrong} size={18} /> : null}
-            <AppText variant="label" tone={selected ? 'onAccent' : 'default'}>
-              {option.label}
-            </AppText>
-          </Pressable>
-        );
-      })}
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   group: {
     flexDirection: 'row',

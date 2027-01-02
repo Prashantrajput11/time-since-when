@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Days Tracker",
+    "name": "Day Counter",
     "slug": "days-tracker",
     "version": "0.3.0",
     "orientation": "portrait",

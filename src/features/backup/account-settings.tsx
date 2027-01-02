@@ -46,7 +46,7 @@ function SignedOut() {
       </View>
       <GoogleButton busy={busy} onPress={start} />
       <AppText variant="caption" tone="secondary">
-        They’re kept in your own Google Drive, in a folder only for Days Tracker. The app can’t see your other files.
+        They’re kept in your own Google Drive, in a folder only for Day Counter. The app can’t see your other files.
       </AppText>
     </Card>
   );
@@ -77,7 +77,7 @@ function SignedIn({ account }: { account: BackupAccount }) {
   const confirmDelete = () =>
     Alert.alert(
       'Delete your backup?',
-      'Everything Days Tracker saved in your Google Drive is deleted and you’re signed out. The days on this phone stay. This can’t be undone.',
+      'Everything Day Counter saved in your Google Drive is deleted and you’re signed out. The days on this phone stay. This can’t be undone.',
       [
         { text: 'Cancel', style: 'cancel' },
         {

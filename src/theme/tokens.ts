@@ -38,6 +38,8 @@ export interface ColorTokens {
   photoScrim: string;
   /** The same, darker towards the left, for the wide Next up page. */
   photoScrimSide: string;
+  /** Under a shared picture's words: the photo fades into this, shaded with the item's colour. */
+  photoPosterBase: string;
   /** The shadow under text on photos. */
   photoTextShadow: string;
   /** Progress tracks on photos. */
@@ -49,6 +51,7 @@ export const photoColors = {
   onPhoto: '#FFFFFF',
   photoScrim: 'linear-gradient(180deg, rgba(0, 0, 0, 0.30) 0%, rgba(0, 0, 0, 0.62) 100%)',
   photoScrimSide: 'linear-gradient(90deg, rgba(0, 0, 0, 0.66) 0%, rgba(0, 0, 0, 0.38) 55%, rgba(0, 0, 0, 0.12) 100%)',
+  photoPosterBase: '#0B0A0A',
   photoTextShadow: 'rgba(0, 0, 0, 0.45)',
   photoTrack: 'rgba(255, 255, 255, 0.32)',
 } as const;
@@ -180,13 +183,13 @@ export const fonts = {
   sans: 'DMSans_400Regular',
   sansMedium: 'DMSans_500Medium',
   sansSemibold: 'DMSans_600SemiBold',
-  /** Instrument Serif, for Days Tracker Pro's headlines only. */
+  /** Instrument Serif, for Day Counter Pro's headlines only. */
   serif: 'InstrumentSerif_400Regular',
   serifItalic: 'InstrumentSerif_400Regular_Italic',
 } as const;
 
 /**
- * Days Tracker Pro's paywall: always dark espresso with the terracotta accent,
+ * Day Counter Pro's paywall: always dark espresso with the terracotta accent,
  * whatever the app's theme and accent, so it looks the same to everyone.
  * Text colours are 4.5:1 or better on `background` and `row`.
  */

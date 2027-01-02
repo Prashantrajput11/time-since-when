@@ -184,7 +184,7 @@ internal object ListArt {
     val head = pen(fonts.bold, 11f, c.secondary, 0.14f)
     label(head.fit(header.uppercase(), w * 0.6f), 16f, ListLayout.PAD_TOP, head)
     val brand = pen(fonts.regular, 11f, c.faint)
-    label("Days Tracker", w - 16f, ListLayout.PAD_TOP, brand, align = RIGHT)
+    label("Day Counter", w - 16f, ListLayout.PAD_TOP, brand, align = RIGHT)
     rows.forEachIndexed { i, row ->
       val top = ListLayout.rowTop(i)
       val mid = top + ListLayout.ROW / 2f

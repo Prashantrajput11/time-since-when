@@ -1,3 +1,3 @@
 export { ThemeProvider, useTheme, type ProThemeAccess } from './theme-provider';
-export { isProTheme, THEME_NAMES, themeLook, type ThemeLook } from './themes';
+export { isProTheme, mixColours, THEME_NAMES, themeLook, type ThemeLook } from './themes';
 export * from './tokens';

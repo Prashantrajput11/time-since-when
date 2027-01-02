@@ -112,7 +112,7 @@ internal class Snapshot(
   val accent: Shades<AccentColours>? = null,
   /** Opens the app's "new countdown" screen. */
   val newLink: String? = null,
-  /** Days Tracker Pro is owned: the Pro designs and fonts show. */
+  /** Day Counter Pro is owned: the Pro designs and fonts show. */
   val pro: Boolean = false,
   /** Opens the app's Pro screen. */
   val proLink: String? = null,
@@ -210,7 +210,7 @@ private fun describeCountdown(item: WidgetItem, today: Long, words: Words): Item
   val last = (item.dates + listOfNotNull(item.last)).filter { it < today }.maxOrNull()
   if (item.more || last == null) {
     // The series goes on past the dates the app listed: only the app can work out the next one.
-    return ItemView(item, "–", "", "Open Days Tracker to update", "${item.title}, open Days Tracker to update", longArrayOf(5, 0, 0), phase = Phase.STALE, date = last)
+    return ItemView(item, "–", "", "Open Day Counter to update", "${item.title}, open Day Counter to update", longArrayOf(5, 0, 0), phase = Phase.STALE, date = last)
   }
   val ago = today - last
   val value = words.count(ago)

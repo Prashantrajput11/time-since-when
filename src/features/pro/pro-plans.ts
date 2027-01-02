@@ -1,7 +1,7 @@
 import type { StorePlan, StorePlanKind } from '@/services/purchases';
 
 /*
- * What the paywall says about each plan (docs/DECISIONS.md, "Days Tracker Pro").
+ * What the paywall says about each plan (docs/DECISIONS.md, "Day Counter Pro").
  * Prices always come from Google Play, in the user's currency; nothing here
  * hard-codes one, except the samples a development build shows without a key.
  */

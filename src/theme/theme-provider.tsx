@@ -6,9 +6,9 @@ import type { AccentKey, AppearancePreference, PaletteKey, ThemeKey } from '@/do
 import { usePreference } from '@/services/database';
 
 import { isProTheme, themeLook } from './themes';
-import { palette, type AccentTokens, type ColorScheme, type ColorTokens, type PaletteSwatch } from './tokens';
+import type { AccentTokens, ColorScheme, ColorTokens, PaletteSwatch } from './tokens';
 
-/** Whether this Google account owns Days Tracker Pro, which the gradient themes need. 'checking' until Google Play answers. */
+/** Whether this Google account owns Day Counter Pro, which the gradient themes need. 'checking' until Google Play answers. */
 export type ProThemeAccess = 'owned' | 'not-owned' | 'checking';
 
 interface ThemeValue {
@@ -70,7 +70,7 @@ export function ThemeProvider({ proThemes, children }: { proThemes: ProThemeAcce
     scheme,
     colors: look.colors,
     accent: look.accent,
-    palette: palette[scheme],
+    palette: look.palette,
     stars: look.stars,
     appearance,
     setAppearance,

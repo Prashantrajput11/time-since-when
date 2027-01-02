@@ -38,7 +38,7 @@ const FEEDBACK_EMAIL = 'prashanttanwar.work@gmail.com';
 const PACKAGE = Constants.expoConfig?.android?.package ?? 'com.prashantdev11.daystracker';
 const PLAY_URL = `https://play.google.com/store/apps/details?id=${PACKAGE}`;
 const VERSION = Constants.expoConfig?.version ?? '—';
-const APP_NAME = Constants.expoConfig?.name ?? 'Days Tracker';
+const APP_NAME = Constants.expoConfig?.name ?? 'Day Counter';
 
 /** The Play Store app, or its web page if the phone has none. Android only. */
 const rateApp = () => {
@@ -157,7 +157,7 @@ export default function SettingsScreen() {
         <Rows>
           {Platform.OS === 'android' ? <LinkRow icon="star" label="Rate on Google Play" onPress={rateApp} external /> : null}
           <LinkRow icon="mail" label="Send feedback" onPress={sendFeedback} external />
-          <LinkRow icon="share" label="Share Days Tracker" onPress={shareApp} external />
+          <LinkRow icon="share" label="Share Day Counter" onPress={shareApp} external />
           <LinkRow icon="policy" label="Privacy policy" onPress={() => openPage(PRIVACY_POLICY_URL)} external />
           <InfoRow icon="shield" label="Your data" value={account ? 'This phone and your Drive' : 'Only on this phone'} />
         </Rows>

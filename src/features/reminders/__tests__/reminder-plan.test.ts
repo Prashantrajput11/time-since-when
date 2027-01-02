@@ -6,6 +6,7 @@ import {
   offsetLabel,
   planReminders,
   reminderBlocker,
+  reminderDays,
   remindersFor,
   timeNow,
   type EventReminderSource,
@@ -142,6 +143,50 @@ describe('planReminders', () => {
     expect(plan).toHaveLength(60);
     expect(plan[0]).toMatchObject({ date: '2026-12-12', title: 'Today: item-00' });
     expect(plan.filter((r) => r.target.id === 'item-00')).toHaveLength(5);
+  });
+});
+
+describe('reminderDays', () => {
+  const days = (source: ReminderSource, offsets: number[], c = clock) =>
+    reminderDays(source, offsets, '09:00', c).map((d) => `${d.offset} ${d.state} ${d.date ?? '-'}`);
+
+  it('dates each choice, soonest first, and puts the passed ones last', () => {
+    // Goa is on Dec 25, 14 days after Dec 11: 30 days before has gone.
+    expect(days(countdown(), [0, 1, 30, 7])).toEqual([
+      '7 coming 2026-12-18',
+      '1 coming 2026-12-24',
+      '0 coming 2026-12-25',
+      '30 passed -',
+    ]);
+  });
+
+  it('counts a choice made for today as passed once its time has gone', () => {
+    const soon = countdown({ eventDate: '2026-12-12' });
+    expect(days(soon, [1], { today: '2026-12-11', now: '08:59' })).toEqual(['1 coming 2026-12-11']);
+    expect(days(soon, [1], { today: '2026-12-11', now: '09:00' })).toEqual(['1 passed -']);
+  });
+
+  it('gives a repeating item’s next date for every choice', () => {
+    const yearly = countdown({ eventDate: '2020-12-15', recurrence: { frequency: 'yearly', interval: 1, endDate: null } });
+    // This year's "1 week before" was Dec 8, so the next is a year on.
+    expect(days(yearly, [0, 7])).toEqual(['0 coming 2026-12-15', '7 coming 2027-12-08']);
+  });
+
+  it('waits for an activity’s first log', () => {
+    const gym: ReminderSource = {
+      kind: 'activity',
+      id: 'gym',
+      title: 'Gym',
+      targetInterval: { frequency: 'weekly', interval: 1 },
+      lastDone: null,
+      reminders: at([0]),
+    };
+    expect(days(gym, [0, 1])).toEqual(['1 waiting -', '0 waiting -']);
+    expect(days({ ...gym, lastDone: '2026-12-10' }, [0, 1])).toEqual(['1 coming 2026-12-16', '0 coming 2026-12-17']);
+  });
+
+  it('ignores the item’s saved choices, and repeats', () => {
+    expect(days(countdown({ reminders: null }), [1, 1])).toEqual(['1 coming 2026-12-24']);
   });
 });
 

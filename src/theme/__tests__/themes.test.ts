@@ -1,7 +1,7 @@
 import { THEME_KEYS } from '@/domain/models';
 
 import { isProTheme, themeLook } from '../themes';
-import { accents, colors, type ColorScheme } from '../tokens';
+import { accents, colors, palette, type ColorScheme } from '../tokens';
 
 /** WCAG contrast ratio of two '#RRGGBB' colours. */
 function contrast(a: string, b: string): number {
@@ -20,7 +20,7 @@ const PRO_THEMES = THEME_KEYS.filter(isProTheme);
 
 describe('themes', () => {
   it('uses the plain colours and the picked accent in Classic', () => {
-    expect(themeLook('classic', 'dark', 'sage')).toEqual({ colors: colors.dark, accent: accents.dark.sage, stars: false });
+    expect(themeLook('classic', 'dark', 'sage')).toEqual({ colors: colors.dark, accent: accents.dark.sage, palette: palette.dark, stars: false });
   });
 
   it('gives each Pro theme its own highlight, whatever accent was picked', () => {
@@ -58,5 +58,35 @@ describe('themes', () => {
     check('text on danger', c.onDanger, c.danger);
     check('danger on surface', c.danger, c.surface);
     expect(fails).toEqual([]);
+  });
+
+  it.each(THEME_KEYS.flatMap((theme) => SCHEMES.map((scheme) => [theme, scheme] as const)))('keeps item colours readable in %s, %s', (theme, scheme) => {
+    const { colors: c, palette: swatches } = themeLook(theme, scheme, 'terracotta');
+    const fails: string[] = [];
+    const check = (name: string, fg: string, bg: string, least: number) => {
+      if (contrast(fg, bg) < least) fails.push(`${name} ${contrast(fg, bg).toFixed(2)}`);
+    };
+    for (const [key, swatch] of Object.entries(swatches)) {
+      check(`${key}: text on its strip`, swatch.onStrip, swatch.strip, 4.5);
+      check(`${key}: ink on its tint`, swatch.ink, swatch.tint, 4.5);
+      check(`${key}: text on its tint`, c.text, swatch.tint, 4.5);
+      check(`${key}: ink on surface`, swatch.ink, c.surface, 4.5);
+      // The tick on a picked swatch is an icon, so 3:1.
+      check(`${key}: tick on its swatch`, swatch.ink, swatch.accent, 3);
+    }
+    expect(fails).toEqual([]);
+  });
+
+  it("shades item colours for the dark Pro themes that aren't Classic's brown-black", () => {
+    for (const theme of ['nightSky', 'terracotta'] as const) {
+      const swatches = themeLook(theme, 'dark', 'terracotta').palette;
+      for (const [key, swatch] of Object.entries(swatches)) {
+        expect(swatch.tint).not.toBe(palette.dark[key as keyof typeof palette.dark].tint);
+      }
+    }
+    // Night sky's pages are deep with light text, not Classic dark's pastels.
+    const night = themeLook('nightSky', 'dark', 'terracotta').palette;
+    expect(night.coral.strip).not.toBe(palette.dark.coral.strip);
+    expect(night.coral.onStrip).toBe('#FFFDFA');
   });
 });

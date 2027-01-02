@@ -56,7 +56,7 @@ class RenderDumpActivity : Activity() {
     }
     grid(File(out, "messages.png"), 176f, 176f, 3, 3) { i, c, w, h ->
       when (i) {
-        0 -> MessageArt.draw(c, fonts, "Days Tracker", "Open the app once to see your days here.", w, h)
+        0 -> MessageArt.draw(c, fonts, "Day Counter", "Open the app once to see your days here.", w, h)
         1 -> MessageArt.draw(c, fonts, "Nothing here yet", "Add a countdown, since day or activity.", w, h)
         else -> MessageArt.draw(c, fonts, "No longer here", "It was deleted or archived. Tap to choose another.", w, h)
       }

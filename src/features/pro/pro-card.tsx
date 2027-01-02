@@ -9,7 +9,7 @@ import { usePro } from './pro-state';
 import { usePaywallDay } from './use-paywall-day';
 import { FlipArt, NightArt } from './widget-art';
 
-/** Settings' way into Days Tracker Pro: dark, like the paywall it opens. Hidden in builds without Pro. */
+/** Settings' way into Day Counter Pro: dark, like the paywall it opens. Hidden in builds without Pro. */
 export function ProCard() {
   const router = useRouter();
   const { shown, isPro } = usePro();
@@ -18,14 +18,14 @@ export function ProCard() {
   return (
     <PressableScale
       accessibilityRole="button"
-      accessibilityLabel={isPro ? 'Days Tracker Pro: you have Pro' : `Days Tracker Pro: ${PRO_DESIGNS} widget designs, your photos, stickers and fonts`}
+      accessibilityLabel={isPro ? 'Day Counter Pro: you have Pro' : `Day Counter Pro: ${PRO_DESIGNS} widget designs, your photos, stickers and fonts`}
       onPress={() => router.push('/pro')}
       style={styles.card}
     >
       <View pointerEvents="none" style={styles.glow} />
       <View style={styles.text}>
         <Text style={styles.kicker} maxFontSizeMultiplier={1.4}>
-          DAYS TRACKER PRO
+          DAY COUNTER PRO
         </Text>
         <Text style={styles.title} maxFontSizeMultiplier={1.3}>
           {isPro ? 'Every design is ' : 'Every widget, '}

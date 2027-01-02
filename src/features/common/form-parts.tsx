@@ -99,9 +99,10 @@ export function FormSection({ title, note, children }: { title: string; note?: s
   );
 }
 
-export function FormDivider() {
+/** A hairline between rows. `inset`: starts that far in, e.g. under the text past a row's icon. */
+export function FormDivider({ inset = 0 }: { inset?: number }) {
   const { colors } = useTheme();
-  return <View style={[styles.divider, { backgroundColor: colors.border }]} />;
+  return <View style={[styles.divider, { backgroundColor: colors.border, marginLeft: inset }]} />;
 }
 
 export function FieldError({ message }: { message?: string }) {

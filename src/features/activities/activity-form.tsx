@@ -223,6 +223,7 @@ export function ActivityForm({ original, idea, categories, lastDone = null }: Ac
           value={draft.reminders}
           onChange={(reminders) => update({ reminders })}
           source={draftReminderSource(draft, original ? lastDone : draft.lastDone, original?.id)}
+          look={{ icon: draft.icon, colour: draft.colour }}
           error={shown.reminders}
         />
       </FormSection>
